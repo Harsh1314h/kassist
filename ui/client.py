@@ -1,0 +1,150 @@
+"""HTTP client for the kassist API — everything the UI does goes through here.
+
+Kept free of Streamlit so it can be unit-tested with `httpx.MockTransport`, and so the UI
+holds no business logic: it never sees documents it is not entitled to, because the API
+filters by the key's groups before anything leaves the server.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from itertools import pairwise
+from typing import Any
+
+import httpx
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, detail: str) -> None:
+        super().__init__(f"{status}: {detail}")
+        self.status = status
+        self.detail = detail
+
+
+@dataclass(frozen=True, slots=True)
+class StreamEvent:
+    kind: str  # "stage" | "answer" | "error"
+    data: dict[str, Any] = field(default_factory=dict)
+
+
+def parse_sse(lines: Iterator[str]) -> Iterator[StreamEvent]:
+    """Minimal server-sent-events parser: `event:` + `data:` lines, blank-line separated."""
+    event: str = "message"
+    data: list[str] = []
+    for raw in lines:
+        line = raw.rstrip("\r")
+        if not line:
+            if data:
+                yield StreamEvent(event, json.loads("\n".join(data)))
+            event, data = "message", []
+        elif line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data.append(line[5:].strip())
+    if data:
+        yield StreamEvent(event, json.loads("\n".join(data)))
+
+
+def conversation_history(messages: list[dict[str, Any]], max_turns: int) -> list[dict[str, str]]:
+    """History to send with a follow-up: only *completed* exchanges (a question and the
+    answer it got), most recent last.
+
+    A blocked or refused exchange is dropped. Besides adding no useful context, sending a
+    blocked prompt-injection attempt back as history would make the API's input guard (which
+    scans earlier user turns for multi-turn attacks) block every later question in the
+    conversation — found in live testing.
+    """
+    pairs: list[dict[str, str]] = []
+    for question, reply in pairwise(messages):
+        if (
+            question["role"] == "user"
+            and reply["role"] == "assistant"
+            and (reply.get("data") or {}).get("status") == "answered"
+        ):
+            pairs += [
+                {"role": "user", "content": question["content"]},
+                {"role": "assistant", "content": reply["content"]},
+            ]
+    keep = max_turns - max_turns % 2  # whole exchanges only
+    return pairs[-keep:] if keep else []
+
+
+class KassistClient:
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str | None,
+        *,
+        timeout_s: float = 120.0,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self._http = httpx.Client(
+            base_url=base_url.rstrip("/"), headers=headers, timeout=timeout_s, transport=transport
+        )
+
+    def close(self) -> None:
+        self._http.close()
+
+    # ------------------------------------------------------------------ helpers
+
+    @staticmethod
+    def _detail(response: httpx.Response) -> str:
+        try:
+            body = response.json()
+        except ValueError:
+            return response.text[:200]
+        detail = body.get("detail") if isinstance(body, dict) else None
+        return str(detail or body)[:200]
+
+    def _json(self, method: str, path: str, **kwargs: Any) -> Any:
+        response = self._http.request(method, path, **kwargs)
+        if response.is_error:
+            raise ApiError(response.status_code, self._detail(response))
+        return response.json() if response.content else None
+
+    # ------------------------------------------------------------------ endpoints
+
+    def ready(self) -> dict[str, Any]:
+        response = self._http.get("/health/ready")
+        result: dict[str, Any] = response.json()
+        return result
+
+    def me(self) -> dict[str, Any]:
+        result: dict[str, Any] = self._json("GET", "/v1/me")
+        return result
+
+    def chat_stream(self, question: str, history: list[dict[str, str]]) -> Iterator[StreamEvent]:
+        payload = {"question": question, "history": history}
+        with self._http.stream("POST", "/v1/chat/stream", json=payload) as response:
+            if response.is_error:
+                response.read()
+                raise ApiError(response.status_code, self._detail(response))
+            yield from parse_sse(response.iter_lines())
+
+    def feedback(self, interaction_id: str, rating: str, comment: str | None = None) -> None:
+        self._json(
+            "POST",
+            "/v1/feedback",
+            json={"interaction_id": interaction_id, "rating": rating, "comment": comment},
+        )
+
+    def documents(self) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = self._json("GET", "/v1/documents", params={"limit": 200})[
+            "items"
+        ]
+        return items
+
+    def upload(self, filename: str, data: bytes, acl_groups: str) -> dict[str, Any]:
+        result: dict[str, Any] = self._json(
+            "POST",
+            "/v1/documents",
+            files={"file": (filename, data)},
+            data={"acl_groups": acl_groups} if acl_groups.strip() else None,
+        )
+        return result
+
+    def delete(self, document_id: str) -> None:
+        self._json("DELETE", f"/v1/documents/{document_id}")

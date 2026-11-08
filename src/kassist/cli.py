@@ -14,6 +14,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from kassist.auth import cli as admin_cli
 from kassist.core.config import Settings
 from kassist.core.logging import configure_logging
 from kassist.evaluation import cli as eval_cli
@@ -110,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     eval_cli.add_parser(sub)
     feedback_cli.add_parser(sub)
+    admin_cli.add_parsers(sub)
     args = parser.parse_args(argv)
 
     if args.command == "eval":
@@ -134,6 +136,10 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(eval_cli.run(args))
     if args.command == "feedback":
         return asyncio.run(feedback_cli.export(args))
+    if args.command == "keys":
+        return asyncio.run(admin_cli.keys(args))
+    if args.command == "retention":
+        return asyncio.run(admin_cli.retention(args))
     return asyncio.run(_llm_check(settings, args.prompt))
 
 

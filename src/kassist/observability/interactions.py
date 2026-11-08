@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, select
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -158,6 +158,27 @@ class InteractionStore:
         await self.ensure_schema()
         async with self._sessions() as session:
             return await session.get(InteractionRecord, interaction_id)
+
+    async def purge_before(self, cutoff: datetime) -> tuple[int, int]:
+        """Delete interactions (and their feedback) created before `cutoff`.
+
+        Returns (interactions, feedback) deleted. Feedback rows are deleted explicitly
+        rather than relying on ON DELETE CASCADE, which SQLite does not enforce unless
+        foreign keys are switched on per connection.
+        """
+        await self.ensure_schema()
+        async with self._sessions() as session, session.begin():
+            old_ids = select(InteractionRecord.id).where(InteractionRecord.created_at < cutoff)
+            feedback = await session.execute(
+                delete(FeedbackRecord).where(FeedbackRecord.interaction_id.in_(old_ids))
+            )
+            interactions = await session.execute(
+                delete(InteractionRecord).where(InteractionRecord.created_at < cutoff)
+            )
+        return (
+            int(interactions.rowcount or 0),  # type: ignore[attr-defined]
+            int(feedback.rowcount or 0),  # type: ignore[attr-defined]
+        )
 
     async def feedback(self, rating: str | None = None, limit: int = 500) -> list[FeedbackItem]:
         await self.ensure_schema()

@@ -10,6 +10,7 @@ from collections.abc import Sequence
 
 from qdrant_client import AsyncQdrantClient
 
+from kassist.auth.keys import ApiKeyStore
 from kassist.container import Services
 from kassist.generation.answer import AnswerService
 from kassist.generation.llm import LLMClient
@@ -158,6 +159,7 @@ def make_services(
         retriever=retriever,
         answerer=answerer,
         interactions=InteractionStore(ingestion.registry.engine),
+        api_keys=ApiKeyStore(ingestion.registry.engine),
     )
 
 

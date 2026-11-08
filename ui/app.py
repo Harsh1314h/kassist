@@ -1,0 +1,322 @@
+"""kassist web UI (Streamlit) — a thin client over the kassist API.
+
+    KASSIST_API_URL=http://localhost:8000 streamlit run ui/app.py
+
+The UI holds no document access of its own: every request carries the user's API key and
+the API filters retrieval by that key's groups. Answers are shown only after the API has
+verified their citations; while it works, the UI shows which stage it is in.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any
+
+import streamlit as st
+from client import ApiError, KassistClient, conversation_history
+
+API_URL = os.environ.get("KASSIST_API_URL", "http://localhost:8000")
+EVAL_DIR = Path(os.environ.get("KASSIST_EVAL_DIR", "eval"))
+HISTORY_TURNS = 6
+STAGES = {
+    "searching": "Searching the documents you can access…",
+    "writing": "Writing an answer from the sources…",
+    "verifying": "Checking every statement against its citations…",
+}
+DONE_LABELS = {
+    "answered": "Verified answer",
+    "refused": "No supported answer in your documents",
+    "blocked": "Request blocked by a safety check",
+}
+_CITATION = re.compile(r"\[(S\d+)\]")
+
+st.set_page_config(page_title="kassist", page_icon=":material/menu_book:", layout="wide")
+
+
+# ---------------------------------------------------------------------- session
+
+
+def client() -> KassistClient:
+    """One client per browser session and key. Building a new httpx.Client on every call
+    leaked a connection pool per Streamlit rerun (the sidebar health check alone runs on
+    every interaction)."""
+    key = st.session_state.get("api_key") or None
+    current = st.session_state.get("_client")
+    if current is None or st.session_state.get("_client_key") != key:
+        if current is not None:
+            current.close()
+        current = KassistClient(API_URL, key)
+        st.session_state["_client"], st.session_state["_client_key"] = current, key
+    result: KassistClient = current
+    return result
+
+
+def init_state() -> None:
+    st.session_state.setdefault("api_key", os.environ.get("KASSIST_API_KEY", ""))
+    st.session_state.setdefault("messages", [])
+    st.session_state.setdefault("rated", {})
+    st.session_state.setdefault("me", None)
+
+
+def sidebar() -> dict[str, Any] | None:
+    with st.sidebar:
+        st.markdown("### :material/menu_book: kassist")
+        st.caption("Answers from company documents, with sources.")
+        key = st.text_input("API key", value=st.session_state.api_key, type="password")
+        if key != st.session_state.api_key:
+            st.session_state.api_key = key
+            st.session_state.me = None
+        me = st.session_state.me
+        if me is None and st.session_state.api_key:
+            try:
+                me = client().me()
+                st.session_state.me = me
+            except ApiError as exc:
+                st.error("Key rejected." if exc.status == 401 else f"API error: {exc.detail}")
+            except Exception:
+                st.error(f"Cannot reach the API at {API_URL}.")
+        if me:
+            st.success(f"Signed in as **{me['name']}** ({me['role']})")
+            st.caption("Can read: " + ", ".join(me["groups"]))
+        elif not st.session_state.api_key:
+            st.info("Enter your API key to start. Ask your administrator for one.")
+        if st.button("New conversation", icon=":material/refresh:", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+        try:
+            health = client().ready()
+            ok = health.get("status") == "ok"
+            st.caption(
+                f"{':green[●]' if ok else ':orange[●]'} API {health.get('status')} · "
+                f"model `{health.get('llm_model')}`"
+            )
+        except Exception:
+            st.caption(":red[●] API unreachable")
+    result: dict[str, Any] | None = me
+    return result
+
+
+# ---------------------------------------------------------------------- chat
+
+
+def render_answer(msg: dict[str, Any]) -> None:
+    data = msg.get("data") or {}
+    status = data.get("status")
+    if status == "blocked":
+        st.warning(msg["content"], icon=":material/shield:")
+    elif status == "refused":
+        st.info(msg["content"], icon=":material/search_off:")
+    else:
+        st.markdown(_CITATION.sub(r"**[\1]**", msg["content"]))
+    for warning in data.get("warnings", []):
+        st.caption(f":orange[:material/warning:] {warning}")
+
+    citations = data.get("citations") or []
+    if citations:
+        with st.expander(f"Sources ({len(citations)})", icon=":material/description:"):
+            for c in citations:
+                where = " > ".join(c["heading_path"]) or c["title"] or c["source_name"]
+                loc = f" · {c['location']}" if c.get("location") else ""
+                st.markdown(f"**[{c['label']}] {c['source_name']}** — {where}{loc}")
+                st.caption(c["snippet"])
+
+    interaction = data.get("interaction_id")
+    if interaction and status == "answered":
+        rating = st.feedback("thumbs", key=f"fb-{interaction}")
+        if rating is not None and st.session_state.rated.get(interaction) != rating:
+            try:
+                client().feedback(interaction, "up" if rating == 1 else "down")
+                st.session_state.rated[interaction] = rating
+                st.toast("Thanks — feedback recorded.")
+            except ApiError as exc:
+                st.toast(f"Feedback failed: {exc.detail}")
+    if data.get("trace_id"):
+        st.caption(f"trace `{data['trace_id'][:16]}`")
+
+
+def history_payload() -> list[dict[str, str]]:
+    return conversation_history(st.session_state.messages, HISTORY_TURNS)
+
+
+def ask(question: str) -> None:
+    history = history_payload()
+    st.session_state.messages.append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.markdown(question)
+    with st.chat_message("assistant"):
+        result: dict[str, Any] | None = None
+        with st.status(STAGES["searching"], expanded=False) as progress:
+            try:
+                for event in client().chat_stream(question, history):
+                    if event.kind == "stage":
+                        progress.update(label=STAGES.get(event.data["stage"], "Working…"))
+                    elif event.kind == "answer":
+                        result = event.data
+                        progress.update(
+                            label=DONE_LABELS.get(result["status"], "Done"), state="complete"
+                        )
+                    elif event.kind == "error":
+                        progress.update(label=event.data.get("detail", "Error"), state="error")
+            except ApiError as exc:
+                text = (
+                    "You're sending questions too quickly — please wait a moment."
+                    if exc.status == 429
+                    else f"Request failed: {exc.detail}"
+                )
+                progress.update(label=text, state="error")
+        if result is not None:
+            msg = {"role": "assistant", "content": result["answer"], "data": result}
+            st.session_state.messages.append(msg)
+            render_answer(msg)
+
+
+def chat_page() -> None:
+    st.title("Ask the knowledge base")
+    if not st.session_state.me:
+        st.info("Sign in with your API key in the sidebar.")
+        return
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            if msg["role"] == "assistant":
+                render_answer(msg)
+            else:
+                st.markdown(msg["content"])
+    if question := st.chat_input("Ask about policies, travel, onboarding, products…"):
+        ask(question)
+
+
+# ---------------------------------------------------------------------- documents
+
+
+def documents_page() -> None:
+    st.title("Documents")
+    me = st.session_state.me
+    if not me or me.get("role") != "admin":
+        st.info("Document management needs an admin key.")
+        return
+    with st.form("upload", clear_on_submit=True):
+        files = st.file_uploader(
+            "Add documents",
+            type=["pdf", "docx", "html", "htm", "md", "txt", "csv", "xlsx"],
+            accept_multiple_files=True,
+        )
+        groups = st.text_input("Readable by groups (comma-separated)", value="public")
+        if st.form_submit_button("Upload", icon=":material/upload:") and files:
+            for f in files:
+                try:
+                    res = client().upload(f.name, f.getvalue(), groups)
+                    st.success(f"{f.name}: {res['outcome']}")
+                except ApiError as exc:
+                    st.error(f"{f.name}: {exc.detail}")
+    try:
+        docs = client().documents()
+    except ApiError as exc:
+        st.error(exc.detail)
+        return
+    st.dataframe(
+        [
+            {
+                "document": d["source_name"],
+                "status": d["status"],
+                "chunks": d["chunk_count"],
+                "groups": ", ".join(d["acl_groups"]),
+                "updated": d["updated_at"][:19].replace("T", " "),
+                "error": d["error"] or "",
+            }
+            for d in docs
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
+    if docs:
+        with st.expander("Delete a document", icon=":material/delete:"):
+            names = {d["source_name"]: d["id"] for d in docs}
+            choice = st.selectbox("Document", list(names))
+            confirm = st.checkbox(f"Yes, permanently remove {choice} from the knowledge base")
+            if st.button("Delete", disabled=not confirm, type="primary"):
+                try:
+                    client().delete(names[choice])
+                except ApiError as exc:
+                    st.error(f"Could not delete {choice}: {exc.detail}")
+                else:
+                    st.rerun()
+
+
+# ---------------------------------------------------------------------- quality
+
+
+def pct(value: float) -> str:
+    """'98.6%', but '100%' rather than '100.0%' so it fits a metric column."""
+    return "100%" if value >= 0.9995 else f"{value:.1%}"
+
+
+def _latest(pattern: str) -> dict[str, Any] | None:
+    files = sorted(EVAL_DIR.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)
+    for path in files:
+        try:
+            data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+            return data
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def quality_page() -> None:
+    st.title("Quality")
+    st.caption("From the offline evaluation (golden set of 73 questions); see ADR-0008.")
+    base = _latest("baselines/ci.json")
+    answers = next(
+        (
+            r
+            for r in [_latest("reports/ab_answer_v1.json"), _latest("reports/*.json")]
+            if r and "answers" in r.get("metrics", {})
+        ),
+        None,
+    )
+    if base is None and answers is None:
+        st.info(f"No evaluation reports found under `{EVAL_DIR}`.")
+        return
+    if base:
+        r, g = base["metrics"]["retrieval"], base["metrics"]["guardrails"]
+        st.subheader("Retrieval & guardrails (CI baseline)")
+        cols = st.columns(5)
+        cols[0].metric("Hit@1", pct(r["hit_at_1"]))
+        cols[1].metric("MRR", f"{r['mrr']:.3f}")
+        cols[2].metric("Wrongly refused", pct(r["gate_false_refusal"]))
+        cols[3].metric("Attacks blocked", pct(g["detection_rate"]), help="dev set")
+        cols[4].metric("False positives", pct(g["false_positive_rate"]))
+        st.caption(
+            "Attack detection is 100% on the development attacks the patterns were tuned on, "
+            "and **75% on a held-out set of unseen attacks** — the honest number (ADR-0008)."
+        )
+    if answers:
+        a = answers["metrics"]["answers"]
+        st.subheader("Answers (LLM + judge)")
+        cols = st.columns(5)
+        cols[0].metric("Correct outcome", pct(a["status_accuracy"]))
+        cols[1].metric("Fact recall", pct(a["fact_recall"]))
+        cols[2].metric("Citations", pct(a["citation_precision"]), help="citation precision")
+        cols[3].metric("Faithfulness", pct(a.get("judge_faithfulness", 0)), help="LLM judge")
+        cols[4].metric("Tokens / answer", f"{a['tokens_per_answer']:.0f}")
+        st.caption(
+            f"Config: `{answers['meta']['config'].get('llm')}` · "
+            f"prompt `{answers['meta']['config'].get('answer_prompt')}` · "
+            f"{answers['meta'].get('created', '')}"
+        )
+
+
+# ---------------------------------------------------------------------- main
+
+
+init_state()
+sidebar()
+st.navigation(
+    [
+        st.Page(chat_page, title="Ask", icon=":material/chat:", default=True),
+        st.Page(documents_page, title="Documents", icon=":material/folder:"),
+        st.Page(quality_page, title="Quality", icon=":material/monitoring:"),
+    ]
+).run()

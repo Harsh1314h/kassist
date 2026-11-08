@@ -1,0 +1,4 @@
+# The UI is a thin HTTP client: it does not install the kassist package.
+# Versions match uv.lock (dependency group "ui").
+streamlit==1.67.0
+httpx==0.28.1

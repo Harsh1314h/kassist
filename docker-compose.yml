@@ -44,10 +44,24 @@ services:
       LOG_JSON: "true"
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["8000:8000"]
-    volumes: ["embed_models:/models"]   # embedding models survive container rebuilds
+    volumes:
+      - embed_models:/models          # embedding models survive container rebuilds
+      - ./data:/app/data:ro           # sample corpus for `kassist ingest /app/data/samples`
     depends_on:
       qdrant: { condition: service_healthy }
       postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  ui:
+    build: ./ui
+    environment:
+      KASSIST_API_URL: http://api:8000
+      KASSIST_EVAL_DIR: /app/eval
+    volumes:
+      - ./eval:/app/eval:ro          # Quality page reads evaluation reports
+    ports: ["8501:8501"]
+    depends_on:
+      api: { condition: service_healthy }
     restart: unless-stopped
 
   # ---- observability (opt-in): docker compose --profile observability up -d

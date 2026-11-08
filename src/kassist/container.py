@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from qdrant_client import AsyncQdrantClient
 
+from kassist.auth.keys import ApiKeyStore
 from kassist.core.config import LLMProviderName, ProviderConfig, Settings
 from kassist.generation.answer import AnswerService
 from kassist.generation.llm import LLMClient, build_llm
@@ -38,6 +39,7 @@ class Services:
     retriever: HybridRetriever
     answerer: AnswerService
     interactions: InteractionStore | None = None
+    api_keys: ApiKeyStore | None = None
 
     async def aclose(self) -> None:
         await self.llm.aclose()
@@ -145,4 +147,5 @@ def build_services(
             if settings.observability.store_interactions
             else None
         ),
+        api_keys=ApiKeyStore(ingestion.registry.engine, cache_ttl_s=settings.auth.key_cache_ttl_s),
     )

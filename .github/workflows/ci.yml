@@ -115,5 +115,7 @@ jobs:
     needs: quality
     steps:
       - uses: actions/checkout@v4
-      - name: Build image
+      - name: Build API image
         run: docker build -t kassist:ci .
+      - name: Build UI image
+        run: docker build -t kassist-ui:ci ui

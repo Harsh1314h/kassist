@@ -15,8 +15,11 @@ def _isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: object) -> Iterator
     import os
 
     for key in list(os.environ):
-        if key.startswith(("LLM_", "OLLAMA_", "GROQ_", "GEMINI_", "ANTHROPIC_", "APP_")):
+        if key.startswith(("LLM_", "OLLAMA_", "GROQ_", "GEMINI_", "ANTHROPIC_", "APP_", "AUTH_")):
             monkeypatch.delenv(key, raising=False)
+    # Most API tests exercise the RAG behaviour, not auth: they run in dev mode (groups
+    # from X-User-Groups). tests/unit/test_auth.py switches to api_key mode explicitly.
+    monkeypatch.setenv("AUTH_MODE", "dev")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

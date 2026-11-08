@@ -4,8 +4,7 @@ A production-shaped **Retrieval-Augmented Generation** service: ingests structur
 unstructured documents, answers questions **grounded in citations**, refuses when the
 knowledge base has no answer, and is **evaluated in CI**, **guard-railed** and **observable**.
 
-> Status: **Phase 0 — foundations** ✅  ·  **Phase 1 — ingestion** ✅  ·  **Phase 2 — RAG** ✅  ·  **Phase 3 — guardrails** ✅  ·  **Phase 4 — evaluation** ✅  ·  **Phase 5 — observability** ✅  ·
->  Phase 6 app ⏳
+> Status: **Phase 0 — foundations** ✅  ·  **Phase 1 — ingestion** ✅  ·  **Phase 2 — RAG** ✅  ·  **Phase 3 — guardrails** ✅  ·  **Phase 4 — evaluation** ✅  ·  **Phase 5 — observability** ✅  ·  **Phase 6 — app & auth** ✅
 
 ## Architecture
 
@@ -35,6 +34,37 @@ uv run uvicorn kassist.api.main:app_factory --factory --reload
 ```
 
 Open <http://localhost:8000/docs> for the interactive API.
+
+## Run the whole thing
+
+```bash
+cp .env.example .env                 # set LLM_PROVIDER/GROQ_API_KEY (or use Ollama)
+docker compose up -d --build         # qdrant, postgres, api :8000, ui :8501
+docker compose exec api kassist ingest /app/data/samples   # or upload in the UI (admin)
+docker compose exec api kassist keys create --name "Admin" --admin
+docker compose exec api kassist keys create --name "Asha" --groups hr,all-staff
+```
+
+Open <http://localhost:8501>, paste a key, ask a question. API docs: <http://localhost:8000/docs>.
+
+| Endpoint | Who | Purpose |
+|---|---|---|
+| `POST /v1/chat` | user | grounded answer with citations |
+| `POST /v1/chat/stream` | user | same, as server-sent events: `stage`… then `answer` |
+| `POST /v1/search` | user | retrieval only (ranked chunks) |
+| `POST /v1/feedback` | user | thumbs up/down on an answer |
+| `GET /v1/me` | user | who am I, which groups |
+| `/v1/documents` | admin | upload / list / delete |
+| `/health/*`, `/metrics` | ops | probes, Prometheus |
+
+Every request needs `Authorization: Bearer ksk_…`; the key's groups decide which documents
+retrieval can see (`AUTH_MODE=dev` restores header-based groups for local work and is refused
+when `APP_ENV=prod`). Limits: 30 requests/min per key. Design: [ADR-0010](docs/adr/0010-auth-ui-and-deployment.md).
+
+**Production checklist:** `APP_ENV=prod` · `AUTH_MODE=api_key` · real `POSTGRES_DSN` password ·
+TLS in front of the API and UI · `LOG_JSON=true` · `LLM_TOKENS_PER_MINUTE` set below the provider
+quota · `kassist retention purge` on a schedule · `GRAFANA_ADMIN_PASSWORD` set and anonymous
+access off · rate limiting at the gateway when running several replicas.
 
 ## Ingestion — the knowledge repository
 
@@ -200,6 +230,8 @@ src/kassist/
   guardrails/   PII, injection detection, policy.toml, input/context/output guards
   evaluation/   dataset, metrics, LLM judge, runner, reports, gates, hermetic harness
   observability/ Prometheus metrics, OpenTelemetry tracing, pricing, audit log + feedback
+  auth/         API keys, principals, roles, rate limiting, keys/retention CLI
+ui/             Streamlit app (thin HTTP client) + its own Dockerfile
 deploy/observability/  Prometheus config, Grafana provisioning + dashboard (generated)
 docs/adr/       architecture decision records
 tests/          unit/ and integration/
@@ -218,6 +250,7 @@ Recorded as ADRs in [`docs/adr/`](docs/adr/):
 7. [Layered guardrails with a declarative policy](docs/adr/0007-guardrails.md)
 8. [Hermetic evaluation, held-out attack set and CI quality gates](docs/adr/0008-evaluation-and-quality-gates.md)
 9. [Observability — metrics, traces, audit log and the feedback loop](docs/adr/0009-observability.md)
+10. [API-key auth, progress streaming, a thin UI and deployment](docs/adr/0010-auth-ui-and-deployment.md)
 
 ## Evaluation results
 

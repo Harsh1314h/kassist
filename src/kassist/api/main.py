@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from kassist import __version__
 from kassist.api import chat, documents, health
 from kassist.api.middleware import RequestContextMiddleware
+from kassist.auth.dependencies import RateLimiter
 from kassist.container import Services, build_services
 from kassist.core.config import Settings, get_settings
 from kassist.core.logging import configure_logging, get_logger
@@ -40,6 +41,13 @@ def create_app(
         svc = services or build_services(settings)
         app.state.settings = settings
         app.state.services = svc
+        app.state.rate_limiter = RateLimiter(settings.auth.rate_limit_per_minute)
+        if settings.auth.mode == "dev":
+            log.warning(
+                "auth.dev_mode",
+                detail="AUTH_MODE=dev: groups come from X-User-Groups and every caller is "
+                "admin. Never expose this instance.",
+            )
         # Kept for the document/health routers, which only need these pieces.
         app.state.llm = svc.llm
         app.state.ingestion = svc.ingestion

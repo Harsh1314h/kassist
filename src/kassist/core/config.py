@@ -203,12 +203,23 @@ class ObservabilitySettings(BaseSettings):
     # questions or answers. When on, only the PII-redacted question is recorded.
     trace_content: bool = False
     store_interactions: bool = True  # audit log of answers (redacted) for feedback/review
+    interaction_retention_days: int = Field(default=90, ge=1)  # `kassist retention purge`
     pricing_file: str | None = None  # None = packaged kassist/observability/pricing.toml
 
     @field_validator("otlp_endpoint", "pricing_file", mode="before")
     @classmethod
     def _blank_is_none(cls, value: Any) -> Any:
         return None if isinstance(value, str) and not value.strip() else value
+
+
+class AuthSettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="AUTH_")
+
+    # "api_key": callers present a key; its groups are the retrieval ACL (default).
+    # "dev": groups from the X-User-Groups header, caller is admin. Never in production.
+    mode: Literal["api_key", "dev"] = "api_key"
+    rate_limit_per_minute: int = Field(default=30, ge=0)  # per principal; 0 = off
+    key_cache_ttl_s: float = Field(default=30.0, ge=0)  # revocation takes effect within this
 
 
 class Settings(BaseSettings):
@@ -240,6 +251,7 @@ class Settings(BaseSettings):
     generation: GenerationSettings = Field(default_factory=GenerationSettings)
     guardrails: GuardrailSettings = Field(default_factory=GuardrailSettings)
     observability: ObservabilitySettings = Field(default_factory=ObservabilitySettings)
+    auth: AuthSettings = Field(default_factory=AuthSettings)
 
     @property
     def async_postgres_dsn(self) -> str:
@@ -249,6 +261,15 @@ class Settings(BaseSettings):
             if dsn.startswith(prefix):
                 return "postgresql+asyncpg://" + dsn.removeprefix(prefix)
         return dsn  # already another SQLAlchemy URL (e.g. sqlite+aiosqlite in tests)
+
+    @model_validator(mode="after")
+    def _no_dev_auth_in_production(self) -> Settings:
+        if self.app_env is Environment.PROD and self.auth.mode == "dev":
+            raise ValueError(
+                "AUTH_MODE=dev trusts a client-supplied groups header and is refused when "
+                "APP_ENV=prod. Use AUTH_MODE=api_key."
+            )
+        return self
 
     @model_validator(mode="after")
     def _providers_are_configured(self) -> Settings:

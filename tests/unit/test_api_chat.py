@@ -5,7 +5,6 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from kassist.api.chat import caller_groups
 from kassist.api.main import create_app
 from kassist.core.config import Settings
 from kassist.generation.llm import LLMUnavailableError
@@ -83,8 +82,3 @@ def test_search_respects_acl_header() -> None:
         ).json()
     assert anonymous["hits"] == []
     assert hr["hits"][0]["source_name"] == "pay.md"
-
-
-def test_caller_groups_always_include_public() -> None:
-    assert caller_groups(None) == ["public"]
-    assert caller_groups(" hr, ,finance ") == ["finance", "hr", "public"]

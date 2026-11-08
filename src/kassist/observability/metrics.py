@@ -108,6 +108,16 @@ AUDIT_FAILURES = Counter(
     "Answers that could not be written to the interaction audit log",
     registry=REGISTRY,
 )
+AUTH_FAILURES = Counter(
+    "kassist_auth_failures_total",
+    "Requests rejected for a missing, invalid or revoked API key",
+    registry=REGISTRY,
+)
+RATE_LIMITED = Counter(
+    "kassist_rate_limited_total",
+    "Requests rejected by the per-principal rate limit",
+    registry=REGISTRY,
+)
 FEEDBACK = Counter(
     "kassist_feedback_total",
     "User feedback on answers",

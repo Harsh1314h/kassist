@@ -16,7 +16,7 @@ knowledge base" is trusted; one that improvises policy is switched off.
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Literal
@@ -57,6 +57,9 @@ UNGROUNDED_MESSAGE = (
     "I found related documents but couldn't produce an answer that is fully supported by them. "
     "Please rephrase the question or check the sources directly."
 )
+
+
+ProgressCallback = Callable[[str], Awaitable[None]]
 
 
 class AnswerStatus(StrEnum):
@@ -176,9 +179,13 @@ class AnswerService:
 
     # ------------------------------------------------------------------ public
 
-    async def answer(self, request: AnswerRequest) -> Answer:
+    async def answer(
+        self, request: AnswerRequest, *, progress: ProgressCallback | None = None
+    ) -> Answer:
+        """`progress` is awaited with a stage name ("searching", "writing", "verifying")
+        as the pipeline advances — used by the streaming endpoint to show progress."""
         with tracer().start_as_current_span("rag.answer") as span:
-            result = await self._answer(request)
+            result = await self._answer(request, progress)
             span.set_attribute("rag.status", result.status.value)
             span.set_attribute("rag.refusal_reason", result.refusal_reason or "")
             span.set_attribute("rag.grounded", result.grounded)
@@ -193,7 +200,7 @@ class AnswerService:
                 span.set_attribute("output.value", result.answer)
             return result
 
-    async def _answer(self, request: AnswerRequest) -> Answer:
+    async def _answer(self, request: AnswerRequest, progress: ProgressCallback | None) -> Answer:
         question = request.question.strip()
         if not question:
             raise InvalidQuestionError("Question is empty")
@@ -201,7 +208,9 @@ class AnswerService:
             raise InvalidQuestionError(
                 f"Question is longer than {self._max_question_chars} characters"
             )
-        run = _Run(started=time.perf_counter(), prompt_version=self.prompt_version)
+        run = _Run(
+            started=time.perf_counter(), prompt_version=self.prompt_version, progress=progress
+        )
 
         # 1. condense follow-ups into a standalone query
         history = (
@@ -245,6 +254,7 @@ class AnswerService:
             run.timings["condense_ms"] = _ms(t0)
 
         # 2. retrieve + rerank
+        await run.emit("searching")
         retrieval = await self._retriever.retrieve(
             run.standalone, acl_groups=request.acl_groups, document_ids=request.document_ids
         )
@@ -277,6 +287,7 @@ class AnswerService:
 
         # 4. pack context, 5. generate (+ one stricter retry if weakly grounded)
         context = pack_context(chunks, self._context_max_tokens)
+        await run.emit("writing")
         source_texts = {s.label: s.chunk.text for s in context.sources}
         t0 = time.perf_counter()
         draft, report = await self._generate(
@@ -289,6 +300,7 @@ class AnswerService:
             if is_refusal(again.text) or again_report.grounding_score >= report.grounding_score:
                 draft, report = again, again_report
         run.timings["generate_ms"] = _ms(t0)
+        await run.emit("verifying")
         run.provider, run.model = draft.provider, draft.model
 
         # 6. decide
@@ -437,9 +449,14 @@ class _Run:
     timings: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    progress: ProgressCallback | None = None
 
     def record(self, findings: list[Finding]) -> None:
         self.findings.extend(findings)
+
+    async def emit(self, stage: str) -> None:
+        if self.progress is not None:
+            await self.progress(stage)
 
     def add(self, response: CompletionResponse) -> None:
         if response.cached:

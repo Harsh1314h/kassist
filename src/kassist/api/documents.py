@@ -13,6 +13,7 @@ from typing import Annotated
 from fastapi import (
     APIRouter,
     BackgroundTasks,
+    Depends,
     File,
     Form,
     HTTPException,
@@ -24,12 +25,17 @@ from fastapi import (
 )
 from pydantic import BaseModel
 
+from kassist.auth.dependencies import require_admin
 from kassist.ingestion.errors import FileTooLargeError, UnsupportedFileTypeError
 from kassist.ingestion.service import IngestionService, SubmitOutcome
 from kassist.knowledge.registry import DocumentRecord, DocumentStatus
 from kassist.observability import metrics
 
-router = APIRouter(prefix="/v1/documents", tags=["documents"])
+# Document management is an admin function: listing would otherwise reveal the titles
+# of documents a caller's groups do not grant access to.
+router = APIRouter(
+    prefix="/v1/documents", tags=["documents"], dependencies=[Depends(require_admin)]
+)
 
 
 class DocumentOut(BaseModel):

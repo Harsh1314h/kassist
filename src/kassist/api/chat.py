@@ -1,18 +1,23 @@
-"""/v1/chat (grounded answers) and /v1/search (retrieval only, for debugging and evals).
+"""/v1/chat (grounded answers), /v1/chat/stream (same, with progress events),
+/v1/feedback and /v1/search (retrieval only, for debugging and evals).
 
-Identity: until real authentication lands (Phase 6), the caller's groups come from the
-`X-User-Groups` header and every caller is implicitly in `public`. This is a development
-stand-in — in production the groups must come from a verified token, never from a
-client-controlled header.
+Identity comes from the authenticated principal (API key): its groups are the ACL used
+for retrieval. Clients cannot widen their own access.
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from typing import Literal
 
-from fastapi import APIRouter, Header, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from kassist.auth.dependencies import CurrentPrincipal, RateLimitedPrincipal
+from kassist.auth.keys import Principal
 from kassist.core.logging import get_logger
 from kassist.generation.answer import (
     Answer,
@@ -23,6 +28,7 @@ from kassist.generation.answer import (
     InvalidQuestionError,
     RefusalReason,
 )
+from kassist.generation.llm import LLMError
 from kassist.observability import metrics
 from kassist.observability.interactions import InteractionStore
 from kassist.observability.metrics import observe_answer
@@ -31,24 +37,8 @@ from kassist.retrieval.retriever import HybridRetriever
 router = APIRouter(prefix="/v1", tags=["chat"])
 log = get_logger(__name__)
 
-PUBLIC_GROUP = "public"
 
-
-def caller_groups(header: str | None) -> list[str]:
-    groups = {g.strip() for g in (header or "").split(",") if g.strip()}
-    return sorted(groups | {PUBLIC_GROUP})
-
-
-GroupsHeader = Annotated[
-    str | None,
-    Header(
-        alias="X-User-Groups",
-        description="Comma-separated groups (dev stand-in for auth; 'public' is implied)",
-    ),
-]
-
-
-# ---------------------------------------------------------------------- chat
+# ---------------------------------------------------------------------- models
 
 
 class TurnIn(BaseModel):
@@ -101,22 +91,17 @@ class ChatOut(BaseModel):
     trace_id: str | None = Field(description="Joins this answer to its logs and trace")
 
 
-@router.post("/chat", response_model=ChatOut)
-async def chat(request: Request, body: ChatIn, x_user_groups: GroupsHeader = None) -> ChatOut:
-    answerer: AnswerService = request.app.state.services.answerer
-    groups = caller_groups(x_user_groups)
-    try:
-        result = await answerer.answer(
-            AnswerRequest(
-                question=body.question,
-                acl_groups=groups,
-                history=[ChatTurn(t.role, t.content) for t in body.history],
-                document_ids=body.document_ids,
-            )
-        )
-    except InvalidQuestionError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+def _request(body: ChatIn, principal: Principal) -> AnswerRequest:
+    return AnswerRequest(
+        question=body.question,
+        acl_groups=principal.groups,
+        history=[ChatTurn(t.role, t.content) for t in body.history],
+        document_ids=body.document_ids,
+    )
 
+
+async def _finalise(request: Request, result: Answer, principal: Principal) -> ChatOut:
+    """Shared by /chat and /chat/stream: metrics, audit record, response shape."""
     observe_answer(
         status=result.status.value,
         reason=result.refusal_reason.value if result.refusal_reason else None,
@@ -125,7 +110,7 @@ async def chat(request: Request, body: ChatIn, x_user_groups: GroupsHeader = Non
         guardrails=result.guardrails,
         timings_ms=result.timings_ms,
     )
-    interaction_id = await _record(request, result, groups)
+    interaction_id = await _record(request, result, list(principal.groups))
     return ChatOut(
         answer=result.answer,
         status=result.status,
@@ -182,6 +167,87 @@ async def _record(request: Request, result: Answer, groups: list[str]) -> str | 
         return None
 
 
+# ---------------------------------------------------------------------- chat
+
+
+@router.post("/chat", response_model=ChatOut)
+async def chat(request: Request, body: ChatIn, principal: RateLimitedPrincipal) -> ChatOut:
+    answerer: AnswerService = request.app.state.services.answerer
+    try:
+        result = await answerer.answer(_request(body, principal))
+    except InvalidQuestionError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    return await _finalise(request, result, principal)
+
+
+def _sse(event: str, data: object) -> bytes:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
+
+
+@router.post(
+    "/chat/stream",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}}},
+)
+async def chat_stream(
+    request: Request, body: ChatIn, principal: RateLimitedPrincipal
+) -> StreamingResponse:
+    """Server-sent events: `stage` events while the pipeline runs (searching, writing,
+    verifying), then one `answer` event with the verified answer — or one `error` event.
+
+    Tokens are deliberately *not* streamed: the answer is only shown once its citations
+    have been verified (ADR-0006, ADR-0010).
+    """
+    answerer: AnswerService = request.app.state.services.answerer
+    answer_request = _request(body, principal)
+    queue: asyncio.Queue[bytes | None] = asyncio.Queue()
+
+    async def progress(stage: str) -> None:
+        await queue.put(_sse("stage", {"stage": stage}))
+
+    async def run() -> None:
+        try:
+            result = await answerer.answer(answer_request, progress=progress)
+            out = await _finalise(request, result, principal)
+            await queue.put(_sse("answer", out.model_dump(mode="json")))
+        except InvalidQuestionError as exc:
+            await queue.put(_sse("error", {"error": "invalid_question", "detail": str(exc)}))
+        except LLMError as exc:
+            log.error("llm.error", error=type(exc).__name__, provider=exc.provider)
+            await queue.put(
+                _sse(
+                    "error",
+                    {"error": "llm_unavailable", "detail": "The language model is unavailable."},
+                )
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            # Without this the stream would just end with no answer and no error event,
+            # and the exception would surface only as "Task exception was never retrieved".
+            log.exception("chat.stream_failed", error=type(exc).__name__)
+            await queue.put(
+                _sse("error", {"error": "internal_error", "detail": "Something went wrong."})
+            )
+        finally:
+            await queue.put(None)
+
+    async def events() -> AsyncIterator[bytes]:
+        task = asyncio.create_task(run())
+        try:
+            while (item := await queue.get()) is not None:
+                yield item
+        finally:
+            if not task.done():  # client went away: stop spending tokens on it
+                task.cancel()
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 # ---------------------------------------------------------------------- feedback
 
 
@@ -198,7 +264,9 @@ class FeedbackOut(BaseModel):
 
 
 @router.post("/feedback", response_model=FeedbackOut, status_code=status.HTTP_201_CREATED)
-async def feedback(request: Request, body: FeedbackIn) -> FeedbackOut:
+async def feedback(request: Request, body: FeedbackIn, _: CurrentPrincipal) -> FeedbackOut:
+    """Any authenticated caller holding the interaction id (an unguessable UUID returned
+    only to the asker) may rate it; the audit log stores no caller identity (ADR-0009)."""
     store: InteractionStore | None = request.app.state.services.interactions
     if store is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Interaction logging is disabled")
@@ -239,11 +307,11 @@ class SearchOut(BaseModel):
 
 
 @router.post("/search", response_model=SearchOut)
-async def search(request: Request, body: SearchIn, x_user_groups: GroupsHeader = None) -> SearchOut:
+async def search(request: Request, body: SearchIn, principal: RateLimitedPrincipal) -> SearchOut:
     retriever: HybridRetriever = request.app.state.services.retriever
     result = await retriever.retrieve(
         body.query,
-        acl_groups=caller_groups(x_user_groups),
+        acl_groups=principal.groups,
         top_n=body.top_n,
         document_ids=body.document_ids,
     )
@@ -265,3 +333,18 @@ async def search(request: Request, body: SearchIn, x_user_groups: GroupsHeader =
         ],
         timings_ms=result.timings_ms,
     )
+
+
+# ---------------------------------------------------------------------- whoami
+
+
+class WhoAmI(BaseModel):
+    name: str
+    groups: list[str]
+    role: str
+
+
+@router.get("/me", response_model=WhoAmI)
+async def whoami(principal: CurrentPrincipal) -> WhoAmI:
+    """Lets a client (the UI) show who it is signed in as and what it may access."""
+    return WhoAmI(name=principal.name, groups=list(principal.groups), role=principal.role.value)

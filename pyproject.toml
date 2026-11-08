@@ -40,6 +40,9 @@ dev = [
     "fpdf2>=2.8",
     "pandas-stubs>=2.2",
 ]
+ui = [
+    "streamlit>=1.40",
+]
 
 [project.scripts]
 kassist = "kassist.cli:main"
