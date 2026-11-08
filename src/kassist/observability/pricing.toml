@@ -1,0 +1,14 @@
+# LLM prices in USD per 1 million tokens: [input, output].
+#
+# Keys are "provider/model"; "provider/*" is a wildcard. Prices change — copy this file,
+# fill in the current numbers from your provider's pricing page and point
+# OBS_PRICING_FILE at the copy. Models with no entry report cost as unknown (null),
+# never as 0, so a missing price can't hide spend on a dashboard.
+
+[prices]
+"ollama/*" = [0.0, 0.0]     # local inference: no per-token cost
+"groq/*" = [0.0, 0.0]       # free tier; replace with paid-tier prices if you upgrade
+
+# Paid providers: fill in before relying on cost metrics.
+# "anthropic/claude-sonnet-5-5" = [<input>, <output>]
+# "gemini/gemini-2.5-flash"     = [<input>, <output>]

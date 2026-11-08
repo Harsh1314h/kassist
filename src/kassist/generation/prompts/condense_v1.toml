@@ -1,0 +1,19 @@
+name = "condense"
+version = 1
+description = "Rewrite a follow-up question into a standalone search query using chat history."
+
+system = """
+Rewrite the user's latest question as a single standalone question that can be understood
+without the conversation. Resolve pronouns and references ("it", "that policy", "the second one")
+using the conversation. Keep names, numbers and product codes exactly. Do not answer the
+question. Output only the rewritten question, nothing else.
+"""
+
+user = """
+Conversation:
+$history
+
+Latest question: $question
+
+Standalone question:
+"""

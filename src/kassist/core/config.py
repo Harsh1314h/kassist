@@ -1,0 +1,263 @@
+"""Typed, validated application settings.
+
+Every tunable lives here and is read from environment variables (or `.env`).
+Secrets are `SecretStr`, so they never show up in logs, reprs or tracebacks.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Environment(StrEnum):
+    DEV = "dev"
+    TEST = "test"
+    PROD = "prod"
+
+
+class LLMProviderName(StrEnum):
+    OLLAMA = "ollama"
+    GROQ = "groq"
+    GEMINI = "gemini"
+    ANTHROPIC = "anthropic"
+
+
+class ProviderConfig(BaseModel):
+    """Resolved connection details for a single LLM provider."""
+
+    name: LLMProviderName
+    base_url: str
+    model: str
+    api_key: SecretStr | None = None
+
+
+_COMMON = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+
+class LLMSettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="LLM_")
+
+    provider: LLMProviderName = LLMProviderName.OLLAMA
+    fallback_providers: Annotated[list[LLMProviderName], NoDecode] = Field(default_factory=list)
+    temperature: float = Field(default=0.1, ge=0.0, le=2.0)
+    max_output_tokens: int = Field(default=1024, gt=0)
+    timeout_s: float = Field(default=60.0, gt=0)
+    max_retries: int = Field(default=3, ge=0, le=10)
+    # Client-side pacing per provider/model; 0 = off. Set just under the provider's
+    # tokens-per-minute limit (Groq free tier is 8000 -> use ~7000).
+    tokens_per_minute: int = Field(default=0, ge=0)
+    cache_enabled: bool = True
+    cache_max_entries: int = Field(default=1024, gt=0)
+    cache_ttl_s: float = Field(default=3600.0, gt=0)
+
+    @field_validator("fallback_providers", mode="before")
+    @classmethod
+    def _split_csv(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _no_self_fallback(self) -> LLMSettings:
+        if self.provider in self.fallback_providers:
+            raise ValueError("LLM_FALLBACK_PROVIDERS must not contain the primary LLM_PROVIDER")
+        if len(set(self.fallback_providers)) != len(self.fallback_providers):
+            raise ValueError("LLM_FALLBACK_PROVIDERS contains duplicates")
+        return self
+
+
+class ProviderSettings(BaseSettings):
+    """Per-provider endpoints, models and keys. Field names map 1:1 to env vars."""
+
+    model_config = _COMMON
+
+    ollama_base_url: str = "http://localhost:11434/v1"
+    ollama_model: str = "qwen2.5:3b"
+
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "qwen/qwen3.8-27b"  # see ADR-0001 for the live comparison
+    groq_api_key: SecretStr | None = None
+
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_api_key: SecretStr | None = None
+
+    anthropic_base_url: str = "https://api.anthropic.com/v1"
+    anthropic_model: str = "claude-sonnet-5-5"
+    anthropic_api_key: SecretStr | None = None
+
+    @field_validator("groq_api_key", "gemini_api_key", "anthropic_api_key", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    def resolve(self, name: LLMProviderName) -> ProviderConfig:
+        prefix = name.value
+        api_key: SecretStr | None = getattr(self, f"{prefix}_api_key", None)
+        if name is not LLMProviderName.OLLAMA and api_key is None:
+            raise ValueError(
+                f"Provider '{prefix}' is selected but {prefix.upper()}_API_KEY is not set"
+            )
+        return ProviderConfig(
+            name=name,
+            base_url=getattr(self, f"{prefix}_base_url"),
+            model=getattr(self, f"{prefix}_model"),
+            api_key=api_key,
+        )
+
+
+class IngestionSettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="INGEST_")
+
+    chunk_max_tokens: int = Field(default=400, ge=64, le=2048)
+    chunk_overlap_tokens: int = Field(default=60, ge=0)
+    max_upload_mb: float = Field(default=25.0, gt=0)
+    default_acl_groups: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["public"])
+
+    @field_validator("default_acl_groups", mode="before")
+    @classmethod
+    def _split_csv(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _overlap_smaller_than_chunk(self) -> IngestionSettings:
+        if self.chunk_overlap_tokens >= self.chunk_max_tokens // 2:
+            raise ValueError(
+                "INGEST_CHUNK_OVERLAP_TOKENS must be < half of INGEST_CHUNK_MAX_TOKENS"
+            )
+        return self
+
+
+class EmbeddingSettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="EMBED_")
+
+    dense_model: str = "BAAI/bge-small-en-v1.5"
+    sparse_model: str = "Qdrant/bm25"
+    batch_size: int = Field(default=32, gt=0)
+    cache_dir: str = "models"
+
+
+class RetrievalSettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="RETRIEVAL_")
+
+    mode: Literal["hybrid", "dense", "sparse"] = "hybrid"
+    candidates: int = Field(default=20, ge=1, le=200)  # per arm (dense, sparse) before fusion
+    top_n: int = Field(default=6, ge=1, le=50)  # chunks kept after reranking
+    rerank_enabled: bool = True
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_batch_size: int = Field(default=1, ge=1)  # 1 is fastest on CPU (no padding)
+    # Below this reranker score (a logit) the best chunk is judged irrelevant and the
+    # assistant refuses without calling the LLM. Recalibrated in Phase 4 on 55 answerable +
+    # 7 off-topic questions: -8.0 gives 0 false refusals (lowest answerable: -7.3) and still
+    # refuses 57% of off-topic questions for free. False refusals cost trust; a missed
+    # off-topic question only costs one LLM call, which then answers NO_ANSWER (ADR-0008).
+    min_relevance: float = -8.0
+    context_max_tokens: int = Field(default=2500, ge=200)
+
+
+class GenerationSettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="GEN_")
+
+    answer_prompt: str = "answer_v1"  # file in kassist/generation/prompts/
+    condense_prompt: str = "condense_v2"
+    max_question_chars: int = Field(default=2000, ge=10)
+    max_history_turns: int = Field(default=6, ge=0)
+    # Share of factual sentences that must be supported by the source they cite.
+    min_grounding: float = Field(default=0.8, ge=0.0, le=1.0)
+    retry_ungrounded: bool = True
+
+
+class GuardrailSettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="GUARD_")
+
+    enabled: bool = True
+    policy_file: str | None = None  # None = packaged kassist/guardrails/policy.toml
+    # Llama Prompt Guard 2 via Groq: ~130 ms, 0 tokens. Used only when a Groq key is set;
+    # pattern-based detection always runs.
+    classifier_enabled: bool = True
+    classifier_model: str = "meta-llama/llama-prompt-guard-2-86m"
+
+    @field_validator("policy_file", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
+
+
+class ObservabilitySettings(BaseSettings):
+    model_config = SettingsConfigDict(**_COMMON, env_prefix="OBS_")
+
+    metrics_enabled: bool = True  # Prometheus /metrics
+    tracing_enabled: bool = True  # spans are always created (trace ids for correlation)
+    # Where spans go. Langfuse is used automatically when LANGFUSE_* keys are set;
+    # otherwise any OTLP/HTTP collector (Jaeger, Tempo, an OTel Collector) works here.
+    otlp_endpoint: str | None = None  # e.g. http://localhost:4318/v1/traces
+    console_traces: bool = False  # print spans to stderr (debugging)
+    # Off by default: spans carry stage names, timings, token counts and scores, not
+    # questions or answers. When on, only the PII-redacted question is recorded.
+    trace_content: bool = False
+    store_interactions: bool = True  # audit log of answers (redacted) for feedback/review
+    pricing_file: str | None = None  # None = packaged kassist/observability/pricing.toml
+
+    @field_validator("otlp_endpoint", "pricing_file", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
+
+
+class Settings(BaseSettings):
+    model_config = _COMMON
+
+    app_name: str = "kassist"
+    app_env: Environment = Environment.DEV
+    log_level: str = "INFO"
+    log_json: bool = False
+
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "kassist_chunks"
+    postgres_dsn: SecretStr = SecretStr("postgresql://kassist:kassist@localhost:5432/kassist")
+
+    langfuse_host: str = "https://cloud.langfuse.com"
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+
+    @field_validator("langfuse_public_key", "langfuse_secret_key", mode="before")
+    @classmethod
+    def _blank_secret_is_none(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    llm: LLMSettings = Field(default_factory=LLMSettings)
+    providers: ProviderSettings = Field(default_factory=ProviderSettings)
+    ingestion: IngestionSettings = Field(default_factory=IngestionSettings)
+    embeddings: EmbeddingSettings = Field(default_factory=EmbeddingSettings)
+    retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
+    generation: GenerationSettings = Field(default_factory=GenerationSettings)
+    guardrails: GuardrailSettings = Field(default_factory=GuardrailSettings)
+    observability: ObservabilitySettings = Field(default_factory=ObservabilitySettings)
+
+    @property
+    def async_postgres_dsn(self) -> str:
+        """SQLAlchemy async URL (asyncpg driver) from a plain postgresql:// DSN."""
+        dsn = self.postgres_dsn.get_secret_value()
+        for prefix in ("postgresql+asyncpg://", "postgresql://", "postgres://"):
+            if dsn.startswith(prefix):
+                return "postgresql+asyncpg://" + dsn.removeprefix(prefix)
+        return dsn  # already another SQLAlchemy URL (e.g. sqlite+aiosqlite in tests)
+
+    @model_validator(mode="after")
+    def _providers_are_configured(self) -> Settings:
+        # Fail fast at startup, not on the first user request.
+        for name in (self.llm.provider, *self.llm.fallback_providers):
+            self.providers.resolve(name)
+        return self
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

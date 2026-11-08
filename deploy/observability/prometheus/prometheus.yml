@@ -1,0 +1,14 @@
+# Scrapes the API whether it runs in compose (api:8000) or on the host via uvicorn
+# (host.docker.internal:8000). Whichever is not running simply shows as down.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: kassist
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+        labels: { deployment: compose }
+      - targets: ["host.docker.internal:8000"]
+        labels: { deployment: host }

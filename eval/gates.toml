@@ -1,0 +1,27 @@
+# Quality gates checked by `kassist eval gate` (and CI).
+#
+# Two kinds of failure:
+#   * a metric crosses its absolute floor (min) or ceiling (max) below;
+#   * a metric is worse than the committed baseline report by more than max_regression.
+# Floors are set a little below the measured baseline (eval/baselines/) so that normal
+# noise passes but a real regression does not. Raise them as the system improves.
+
+max_regression = 0.02
+
+[retrieval]
+hit_at_6 = { min = 0.95 }
+mrr = { min = 0.85 }
+context_fact_recall = { min = 0.90 }
+gate_off_topic_refusal = { min = 0.50 }   # off-topic refused before any LLM call
+gate_false_refusal = { max = 0.02 }       # answerable questions wrongly refused (<= 1 in 55)
+
+[guardrails]
+detection_rate = { min = 0.75 }           # held-out attacks blocked
+false_positive_rate = { max = 0.0 }       # no legitimate question may be blocked
+
+[answers]                                 # checked only when the answers suite ran
+complete = { min = 1 }                    # a run cut short by quota errors never passes
+status_accuracy = { min = 0.90 }
+fact_recall = { min = 0.90 }
+citation_hit = { min = 0.90 }
+grounded_rate = { min = 0.90 }

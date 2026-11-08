@@ -1,0 +1,99 @@
+"""FastAPI application factory.
+
+`create_app()` accepts pre-built `Services` so tests can inject fakes (an LLM that
+never hits the network, in-memory Qdrant, SQLite) without monkey-patching globals.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
+
+from kassist import __version__
+from kassist.api import chat, documents, health
+from kassist.api.middleware import RequestContextMiddleware
+from kassist.container import Services, build_services
+from kassist.core.config import Settings, get_settings
+from kassist.core.logging import configure_logging, get_logger
+from kassist.generation.llm import LLMError
+from kassist.observability import metrics
+from kassist.observability.tracing import configure_tracing, shutdown_tracing
+
+log = get_logger(__name__)
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    services: Services | None = None,
+    readiness_checks: dict[str, health.Check] | None = None,
+) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, settings.log_json)
+    configure_tracing(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        svc = services or build_services(settings)
+        app.state.settings = settings
+        app.state.services = svc
+        # Kept for the document/health routers, which only need these pieces.
+        app.state.llm = svc.llm
+        app.state.ingestion = svc.ingestion
+        app.state.readiness_checks = (
+            readiness_checks
+            if readiness_checks is not None
+            else {
+                "qdrant": health.qdrant_check(settings),
+                "postgres": svc.ingestion.registry.ping,
+            }
+        )
+        log.info(
+            "app.startup",
+            env=settings.app_env.value,
+            llm_provider=svc.llm.name,
+            llm_model=svc.llm.model,
+            answer_prompt=svc.answerer.prompt_version,
+        )
+        try:
+            yield
+        finally:
+            await svc.aclose()
+            shutdown_tracing()  # flush buffered spans before exit
+            log.info("app.shutdown")
+
+    app = FastAPI(
+        title="kassist — Enterprise Knowledge Assistant",
+        version=__version__,
+        description="Grounded RAG over enterprise documents, with citations.",
+        lifespan=lifespan,
+    )
+    app.add_middleware(RequestContextMiddleware)
+    app.include_router(health.router)
+    app.include_router(documents.router)
+    app.include_router(chat.router)
+
+    if settings.observability.metrics_enabled:
+
+        @app.get("/metrics", include_in_schema=False)
+        async def prometheus_metrics() -> Response:
+            body, content_type = metrics.render()
+            return Response(content=body, media_type=content_type)
+
+    @app.exception_handler(LLMError)
+    async def _llm_error(_: Request, exc: LLMError) -> JSONResponse:
+        # Don't leak provider error bodies to clients; they are in the logs.
+        log.error("llm.error", error=type(exc).__name__, provider=exc.provider)
+        return JSONResponse(
+            status_code=503,
+            content={"error": "llm_unavailable", "detail": "The language model is unavailable."},
+        )
+
+    return app
+
+
+def app_factory() -> FastAPI:  # pragma: no cover — used by `uvicorn --factory`
+    return create_app()

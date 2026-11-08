@@ -1,0 +1,35 @@
+name = "condense"
+version = 2
+description = """
+v2: carry the conversation's topic into the rewritten question. v1 resolved pronouns but
+dropped context: "any money to set up my home desk?" after a remote-work question became
+"Is there any money to set up a home desk?" (reranker -6.93, refused); keeping the topic
+("...when working remotely?") scores +1.28 and is answered. Found in live testing 2026-11-07.
+"""
+
+system = """
+Rewrite the user's latest question as one standalone question for searching company documents.
+
+- Resolve references ("it", "that", "the second one", "there") using the conversation.
+- Carry over the topic being discussed (the policy, process, product or place) whenever the
+  latest question depends on it, so the question makes sense on its own.
+- Keep names, numbers and product codes exactly as written.
+- If the latest question is already standalone or starts a new topic, return it unchanged.
+- Do not answer the question. Output only the rewritten question.
+
+Example
+Conversation:
+User: What is the travel policy for flights?
+Assistant: Economy class is the default for all flights [S1].
+Latest question: and for hotels?
+Standalone question: What is the travel policy limit for hotels?
+"""
+
+user = """
+Conversation:
+$history
+
+Latest question: $question
+
+Standalone question:
+"""

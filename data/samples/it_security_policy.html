@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Orbitra Labs Information Security Policy</title>
+  <style>body { font-family: sans-serif; }</style>
+</head>
+<body>
+  <nav><a href="/">Intranet home</a> | <a href="/policies">All policies</a></nav>
+
+  <h1>Information Security Policy</h1>
+  <p>This policy applies to every employee, contractor and system at Orbitra Labs (a fictional company).
+     Owner: Chief Information Security Officer. Last reviewed: September 2026.</p>
+
+  <h2>Passwords and authentication</h2>
+  <p>Passwords must be at least 14 characters long. Passphrases of four or more random words are encouraged.</p>
+  <ul>
+    <li>Multi-factor authentication (MFA) is mandatory for email, VPN, source control and the HR portal.</li>
+    <li>Passwords are changed only when there is evidence of compromise, not on a fixed schedule.</li>
+    <li>Use the company password manager; never store passwords in documents or browser notes.</li>
+  </ul>
+
+  <h2>Data classification</h2>
+  <p>All information must be labelled with one of four classifications.</p>
+  <table>
+    <tr><th>Level</th><th>Examples</th><th>Handling</th></tr>
+    <tr><td>Public</td><td>Marketing website, published blog posts</td><td>No restrictions</td></tr>
+    <tr><td>Internal</td><td>Org charts, internal wiki pages</td><td>Share only with employees and contractors</td></tr>
+    <tr><td>Confidential</td><td>Customer contracts, salary data, source code</td><td>Encrypt in transit and at rest; share on a need-to-know basis</td></tr>
+    <tr><td>Restricted</td><td>Customer personal data, encryption keys, M&amp;A plans</td><td>Named-person access only; approval from the data owner; no copies on personal devices</td></tr>
+  </table>
+
+  <h2>Devices</h2>
+  <p>Company laptops must have full-disk encryption (BitLocker or FileVault) enabled and must lock after 5 minutes of inactivity.</p>
+  <p>USB mass-storage devices are blocked by default. Exceptions require a ticket approved by the Security team.</p>
+
+  <h2>Incident reporting</h2>
+  <p>Report any suspected security incident, lost device or phishing email within 1 hour of noticing it.
+     Use the #security-incidents channel or email security@orbitra.example. Do not try to investigate on your own.</p>
+
+  <footer>© Orbitra Labs (fictional). Internal.</footer>
+</body>
+</html>

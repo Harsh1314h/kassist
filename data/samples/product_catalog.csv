@@ -1,0 +1,15 @@
+sku,product_name,category,list_price_inr,warranty_months,support_tier,description
+ORB-SEN-100,Orbit Sense Mini,Sensors,4999,12,Standard,Indoor temperature and humidity sensor with 2-year battery life
+ORB-SEN-200,Orbit Sense Pro,Sensors,8999,24,Standard,Industrial temperature sensor rated from -40 to 125 degrees Celsius
+ORB-SEN-300,Orbit Air Quality,Sensors,12499,24,Premium,Measures PM2.5 PM10 CO2 and VOC levels every 30 seconds
+ORB-GW-100,Orbit Gateway Lite,Gateways,15999,12,Standard,Connects up to 50 sensors over Bluetooth Low Energy
+ORB-GW-200,Orbit Gateway Edge,Gateways,34999,36,Premium,Edge gateway for up to 500 sensors with local analytics and LTE backup
+ORB-CAM-100,Orbit Vision Cam,Cameras,21999,24,Standard,1080p camera with on-device people counting
+ORB-CAM-200,Orbit Vision Cam 4K,Cameras,39999,36,Premium,4K camera with on-device defect detection for production lines
+ORB-ACT-100,Orbit Smart Relay,Actuators,2999,12,Standard,Remote-controlled relay switching up to 16 amps
+ORB-ACT-200,Orbit Valve Controller,Actuators,18499,24,Premium,Motorised valve controller for water and HVAC systems
+ORB-SW-100,Orbit Cloud Starter,Software,1999,0,Standard,Monthly subscription for up to 25 devices with 30-day data retention
+ORB-SW-200,Orbit Cloud Business,Software,7999,0,Premium,Monthly subscription for up to 250 devices with 1-year data retention and SSO
+ORB-SW-300,Orbit Cloud Enterprise,Software,0,0,Enterprise,Custom pricing; unlimited devices; dedicated support engineer and 99.95% uptime SLA
+ORB-SRV-100,Installation Service,Services,7500,0,Standard,On-site installation and commissioning for up to 20 devices
+ORB-SRV-200,Extended Warranty,Services,3999,12,Standard,Adds 12 months of warranty to any hardware product

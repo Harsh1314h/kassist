@@ -1,0 +1,6 @@
+# Store text as LF in the repository regardless of the contributor's OS: CI and the
+# Docker image run on Linux. Binary sample documents are never converted.
+* text=auto eol=lf
+*.pdf binary
+*.docx binary
+*.xlsx binary

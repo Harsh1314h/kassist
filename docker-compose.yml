@@ -1,0 +1,83 @@
+# Local stack. Ollama runs natively on the host (best GPU support on Windows);
+# containers reach it via host.docker.internal.
+#
+#   docker compose up -d qdrant postgres     # infra only, run the API with uv
+#   docker compose up -d --build             # everything, API included
+
+name: kassist
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.0   # keep in step with qdrant-client in uv.lock
+    ports: ["6333:6333", "6334:6334"]   # REST, gRPC
+    volumes: ["qdrant_data:/qdrant/storage"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kassist
+      POSTGRES_PASSWORD: kassist     # local dev only
+      POSTGRES_DB: kassist
+    ports: ["5432:5432"]
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kassist -d kassist"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      POSTGRES_DSN: postgresql://kassist:kassist@postgres:5432/kassist
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+      EMBED_CACHE_DIR: /models
+      LOG_JSON: "true"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8000:8000"]
+    volumes: ["embed_models:/models"]   # embedding models survive container rebuilds
+    depends_on:
+      qdrant: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  # ---- observability (opt-in): docker compose --profile observability up -d
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [observability]
+    volumes:
+      - ./deploy/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom_data:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["9090:9090"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    profiles: [observability]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"      # local demo only: read-only anonymous view
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/kassist.json
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+volumes:
+  prom_data:
+  qdrant_data:
+  pg_data:
+  embed_models:

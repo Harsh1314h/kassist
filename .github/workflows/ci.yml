@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:          # manual run, also triggers the LLM answers eval
+  schedule:
+    - cron: "0 3 * * 1"       # weekly answers eval (catches provider/model drift)
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy
+
+      - name: Unit tests
+        run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=80
+
+  # Hermetic RAG evaluation on every change: in-memory Qdrant + real embedding and
+  # reranker models, no LLM, no secrets. Fails the build if retrieval quality or
+  # guardrail detection drops below the gates or regresses against the baseline.
+  eval:
+    runs-on: ubuntu-latest
+    needs: quality
+    timeout-minutes: 20
+    env:
+      EMBED_CACHE_DIR: models
+      LOG_LEVEL: WARNING
+      GUARD_CLASSIFIER_ENABLED: "false"   # patterns only: deterministic, no API key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+
+      - name: Cache embedding / reranker models
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: fastembed-${{ hashFiles('src/kassist/core/config.py') }}
+
+      - name: Retrieval + guardrails eval
+        run: uv run kassist eval run --suites retrieval,guardrails --name ci
+
+      - name: Quality gate
+        run: uv run kassist eval gate eval/reports/ci.json --baseline eval/baselines/ci.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: eval/reports/
+
+  # Full answer quality with the real LLM and an LLM judge. Costs API quota, so it runs
+  # on demand and weekly, and only where the GROQ_API_KEY secret is configured.
+  eval-answers:
+    runs-on: ubuntu-latest
+    needs: eval
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    timeout-minutes: 45
+    env:
+      EMBED_CACHE_DIR: models
+      LOG_LEVEL: WARNING
+      LLM_PROVIDER: groq
+      GROQ_MODEL: qwen/qwen3.8-27b
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: fastembed-${{ hashFiles('src/kassist/core/config.py') }}
+      - name: Answers eval with LLM judge
+        if: env.GROQ_API_KEY != ''
+        run: uv run kassist eval run --suites answers --judge --name answers
+      - name: Quality gate
+        if: env.GROQ_API_KEY != ''
+        run: >
+          uv run kassist eval gate eval/reports/answers.json
+          --baseline eval/baselines/answers.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: answers-report
+          path: eval/reports/
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t kassist:ci .

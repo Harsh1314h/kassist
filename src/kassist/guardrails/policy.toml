@@ -1,0 +1,41 @@
+# Guardrail policy. Security/compliance own this file, not the code: copy it, edit it and
+# point GUARD_POLICY_FILE at your copy. Actions: "allow" (detect + record), "redact"
+# (replace with a placeholder and continue), "block" (stop the request).
+version = 1
+
+[input]
+# Prompt injection / jailbreak in the user's question (patterns + Prompt Guard classifier).
+injection = "block"
+classifier_threshold = 0.8
+
+# PII typed into a question is redacted before it reaches the LLM provider, the logs or
+# the retriever. Nobody needs an Aadhaar number to look up a policy.
+[input.pii]
+email = "redact"
+phone = "redact"
+aadhaar = "redact"
+pan = "redact"
+card = "block"    # card numbers are never legitimately part of a policy question
+ifsc = "redact"
+
+[context]
+# Retrieved chunks that contain instructions aimed at the model (indirect injection /
+# poisoned documents). "block" = drop the chunk from the context; "allow" = keep it.
+injection = "block"
+
+[output]
+# The model must never echo its own instructions.
+system_prompt_leak = "block"
+# true: answers whose citations don't fully support them are refused instead of being
+# returned with grounded=false and warnings. Recommended for HR/legal/finance corpora.
+require_grounded = false
+
+# Contact details that came from ACL-filtered company documents are useful in answers
+# (e.g. the security team's email); government IDs and cards never are.
+[output.pii]
+email = "allow"
+phone = "allow"
+aadhaar = "redact"
+pan = "redact"
+card = "redact"
+ifsc = "allow"
