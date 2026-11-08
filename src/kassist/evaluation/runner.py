@@ -180,7 +180,12 @@ class EvalRunner:
                 # failures; repeated errors mean the quota is gone, so stop early.
                 errors += 1
                 consecutive += 1
-                log.warning("eval.answer_error", item=item.id, error=type(exc).__name__)
+                log.warning(
+                    "eval.answer_error",
+                    item=item.id,
+                    error=type(exc).__name__,
+                    detail=str(exc)[:300],
+                )
                 if consecutive >= max_consecutive_errors:
                     log.error("eval.aborted", after=n, reason="consecutive LLM errors")
                     break

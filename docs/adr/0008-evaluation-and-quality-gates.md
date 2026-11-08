@@ -109,10 +109,26 @@ passed the judge the 300-character display snippet instead of the full cited chu
 rows were cut off. With the full chunk: 1.000. Lesson recorded: audit the evaluator before
 believing a low score.
 
-**8. Free-tier throughput limits evaluation.** Groq's 8,000 tokens/minute cap ≈ 8 answers/minute.
-The `answer_v2` A/B run completed only 6/73 items before consecutive 429s; the runner now records
-errors per item, stops after 3 consecutive failures, and marks the report `complete: 0`, which
-the gate rejects. **The v1 → v2 comparison is pending** a paced re-run.
+**8. Free-tier quotas bound how much can be evaluated.** Two separate Groq limits per model:
+
+| Limit | Value | Effect | Mitigation |
+|---|---|---|---|
+| Tokens per minute | 8,000 | ~8 answers/min; bursts fail | `TokenBudgetLLM` pacing (2026-11-08): 20/20 burst with 0 errors |
+| **Tokens per day** | **200,000** | a full answers run ≈ 57k generator tokens, so ~3 runs/day/model | none client-side — budget runs in advance |
+
+The first `answer_v2` run was cut short by the per-minute cap (fixed by pacing). The repeat
+was cut short by the **daily** cap, after a complete paced v1 run the same day — diagnosed only
+once retry logs started carrying the provider's message ("tokens per day (TPD): Limit 200000,
+Used 199630"). The runner marks such runs `complete: 0` and the gate rejects them.
+
+Complete, paced `answer_v1` run (2026-11-08, 73 items, 0 errors): status accuracy 0.986, fact recall
+0.983, citation precision 1.000, judge correctness 0.991, judge faithfulness 1.000. The single
+correctness deduction (0.5, `neg-06`) is the judge marking a *more complete* but fully supported
+answer as only partly matching the one-line reference — judge strictness, not an error.
+
+**The v1 → v2 comparison remains pending**: it needs a fresh daily quota (same model, same judge —
+running it on another model would not be a valid prompt comparison). `answer_v1` stays the
+default until then.
 
 ## Consequences
 

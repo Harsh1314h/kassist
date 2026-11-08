@@ -166,6 +166,9 @@ class RetryingLLM(_Wrapper):
                     attempt=attempt,
                     delay_s=round(delay, 2),
                     error=type(exc).__name__,
+                    # The provider's message says *which* limit was hit (per-minute,
+                    # per-day, capacity) — the type alone cannot tell them apart.
+                    detail=str(exc)[:300],
                 )
                 await self._sleep(delay)
 
