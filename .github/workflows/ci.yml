@@ -72,7 +72,7 @@ jobs:
       - name: Quality gate
         run: uv run kassist eval gate eval/reports/ci.json --baseline eval/baselines/ci.json
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: eval-report
@@ -117,7 +117,7 @@ jobs:
             echo "::warning::No $BASELINE yet - checking absolute floors only"
             uv run kassist eval gate eval/reports/answers.json
           fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: answers-report
