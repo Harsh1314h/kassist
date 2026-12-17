@@ -87,7 +87,12 @@ def test_x_api_key_header_also_accepted(
 ) -> None:
     client, keys, _ = secured
     me = client.get("/v1/me", headers={"X-API-Key": keys["staff"]})
-    assert me.json() == {"name": "staff", "groups": ["all-staff", "public"], "role": "user"}
+    assert me.json() == {
+        "name": "staff",
+        "groups": ["all-staff", "public"],
+        "role": "user",
+        "expires_at": None,
+    }
 
 
 def test_groups_come_from_the_key_not_from_the_client(
@@ -319,3 +324,29 @@ def test_keys_cli_create_list_revoke(
     assert cli_main(["keys", "revoke", key_id]) == 1  # already revoked
     assert cli_main(["retention", "purge", "--days", "30"]) == 0
     assert "Deleted 0 interaction(s)" in capsys.readouterr().out
+
+
+def test_keys_cli_expiry_and_rotation(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("POSTGRES_DSN", "sqlite+aiosqlite:///cli_rotate.db")
+    assert cli_main(["keys", "create", "--name", "Ravi", "--expires-days", "30"]) == 0
+    first = capsys.readouterr()
+    assert "expires " in first.err
+
+    assert cli_main(["keys", "list"]) == 0
+    listing = capsys.readouterr().out
+    assert "active" in listing
+    assert "never used" in listing
+    key_id = listing.split()[0]
+
+    assert cli_main(["keys", "rotate", key_id]) == 0
+    rotated = capsys.readouterr()
+    assert rotated.out.strip().startswith("ksk_")
+    assert rotated.out.strip() != first.out.strip()
+    assert "old key revoked" in rotated.err
+
+    assert cli_main(["keys", "list"]) == 0
+    states = [line.split()[2] for line in capsys.readouterr().out.splitlines()]
+    assert sorted(states) == ["active", "revoked"]
+    assert cli_main(["keys", "rotate", key_id]) == 1

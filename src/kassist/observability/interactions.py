@@ -97,6 +97,8 @@ class InteractionStore:
         acl_groups: Sequence[str],
         request_id: str | None,
         trace_id: str | None,
+        principal_id: str | None = None,
+        principal_name: str | None = None,
     ) -> str:
         await self.ensure_schema()
         record = InteractionRecord(
@@ -126,6 +128,8 @@ class InteractionStore:
             input_tokens=answer.input_tokens,
             output_tokens=answer.output_tokens,
             latency_ms=answer.timings_ms.get("total_ms", 0.0),
+            principal_id=principal_id,
+            principal_name=principal_name[:128] if principal_name else None,
         )
         async with self._sessions() as session, session.begin():
             session.add(record)

@@ -6,7 +6,7 @@ from __future__ import annotations
 from alembic import context
 
 # Import every model module so autogenerate sees the full schema.
-from kassist.auth import keys  # noqa: F401
+from kassist.auth import keys, ratelimit  # noqa: F401
 from kassist.knowledge.registry import Base
 from kassist.observability import interactions  # noqa: F401
 

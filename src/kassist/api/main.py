@@ -18,6 +18,7 @@ from kassist import __version__
 from kassist.api import chat, documents, health
 from kassist.api.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from kassist.auth.dependencies import RateLimiter
+from kassist.auth.ratelimit import DatabaseRateLimiter
 from kassist.container import Services, build_services, build_worker
 from kassist.core.config import Environment, Settings, get_settings
 from kassist.core.logging import configure_logging, get_logger
@@ -43,7 +44,11 @@ def create_app(
         svc = services or build_services(settings)
         app.state.settings = settings
         app.state.services = svc
-        app.state.rate_limiter = RateLimiter(settings.auth.rate_limit_per_minute)
+        app.state.rate_limiter = (
+            DatabaseRateLimiter(svc.api_keys.engine, settings.auth.rate_limit_per_minute)
+            if settings.auth.rate_limit_backend == "database" and svc.api_keys is not None
+            else RateLimiter(settings.auth.rate_limit_per_minute)
+        )
         if settings.auth.mode == "dev":
             log.warning(
                 "auth.dev_mode",

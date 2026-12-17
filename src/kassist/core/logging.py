@@ -61,7 +61,7 @@ def configure_logging(level: str = "INFO", json_logs: bool = False) -> None:
     logging.basicConfig(level=level.upper(), stream=sys.stderr, format="%(message)s")
     # Per-request client logs (one line per Qdrant/LLM HTTP call) drown out our own
     # structured events; our wrappers already log what matters with timings.
-    for noisy in ("httpx", "httpcore", "huggingface_hub", "fastembed"):
+    for noisy in ("httpx", "httpcore", "huggingface_hub", "fastembed", "alembic"):
         logging.getLogger(noisy).setLevel(max(logging.WARNING, logging.getLevelName(level.upper())))
 
 

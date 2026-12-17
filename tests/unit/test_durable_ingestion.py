@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from kassist.api.main import create_app
 from kassist.core.config import Settings
 from kassist.db import current_revision, migrate
+from kassist.db.migrate import alembic_config
 from kassist.ingestion.blobs import BlobStore
 from kassist.ingestion.limits import DEFAULT_LIMITS
 from kassist.ingestion.sandbox import ParseTimeoutError, parse_isolated, run_isolated
@@ -212,7 +214,8 @@ async def test_migrations_adopt_a_database_made_before_them() -> None:
             )
         )
     await migrate(engine)
-    assert await current_revision(engine) == "0002"
+    head = ScriptDirectory.from_config(alembic_config()).get_current_head()
+    assert await current_revision(engine) == head
     async with engine.connect() as conn:
         attempts = await conn.scalar(text("SELECT attempts FROM documents WHERE id = 'd1'"))
     assert attempts == 0  # existing rows kept, new column filled

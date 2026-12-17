@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict, deque
-from typing import Annotated
+from typing import Annotated, Protocol
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
@@ -74,11 +74,15 @@ async def require_admin(principal: CurrentPrincipal) -> Principal:
 AdminPrincipal = Annotated[Principal, Depends(require_admin)]
 
 
+class Limiter(Protocol):
+    async def acheck(self, key: str) -> float | None: ...
+
+
 class RateLimiter:
     """Sliding-window request limit per principal (in-process).
 
     One replica: exact. Several replicas: each enforces the limit separately, so the
-    effective limit is N x configured — a shared store (Redis) is the upgrade path.
+    effective limit is N x configured — use `DatabaseRateLimiter` (the default) there.
     """
 
     def __init__(self, per_minute: int, window_s: float = 60.0) -> None:
@@ -99,10 +103,13 @@ class RateLimiter:
         hits.append(now)
         return None
 
+    async def acheck(self, key: str) -> float | None:
+        return self.check(key)
+
 
 async def rate_limited(request: Request, principal: CurrentPrincipal) -> Principal:
-    limiter: RateLimiter = request.app.state.rate_limiter
-    wait = limiter.check(principal.id)
+    limiter: Limiter = request.app.state.rate_limiter
+    wait = await limiter.acheck(principal.id)
     if wait is not None:
         metrics.RATE_LIMITED.inc()
         raise HTTPException(

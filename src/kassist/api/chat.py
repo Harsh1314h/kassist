@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -110,7 +111,7 @@ async def _finalise(request: Request, result: Answer, principal: Principal) -> C
         guardrails=result.guardrails,
         timings_ms=result.timings_ms,
     )
-    interaction_id = await _record(request, result, list(principal.groups))
+    interaction_id = await _record(request, result, principal)
     return ChatOut(
         answer=result.answer,
         status=result.status,
@@ -148,7 +149,7 @@ async def _finalise(request: Request, result: Answer, principal: Principal) -> C
     )
 
 
-async def _record(request: Request, result: Answer, groups: list[str]) -> str | None:
+async def _record(request: Request, result: Answer, principal: Principal) -> str | None:
     """Best effort: an audit-log outage must not fail the user request. It is logged
     and counted instead, so it shows up on the dashboard."""
     store: InteractionStore | None = request.app.state.services.interactions
@@ -157,9 +158,11 @@ async def _record(request: Request, result: Answer, groups: list[str]) -> str | 
     try:
         return await store.record(
             result,
-            acl_groups=groups,
+            acl_groups=list(principal.groups),
             request_id=getattr(request.state, "request_id", None),
             trace_id=getattr(request.state, "trace_id", None),
+            principal_id=principal.id,
+            principal_name=principal.name,
         )
     except Exception as exc:  # database down, schema issue...
         log.error("audit.record_failed", error=type(exc).__name__)
@@ -342,9 +345,15 @@ class WhoAmI(BaseModel):
     name: str
     groups: list[str]
     role: str
+    expires_at: datetime | None = None  # the key's expiry, so the UI can warn in time
 
 
 @router.get("/me", response_model=WhoAmI)
 async def whoami(principal: CurrentPrincipal) -> WhoAmI:
     """Lets a client (the UI) show who it is signed in as and what it may access."""
-    return WhoAmI(name=principal.name, groups=list(principal.groups), role=principal.role.value)
+    return WhoAmI(
+        name=principal.name,
+        groups=list(principal.groups),
+        role=principal.role.value,
+        expires_at=principal.expires_at,
+    )

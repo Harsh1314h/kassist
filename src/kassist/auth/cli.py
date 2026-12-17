@@ -1,7 +1,8 @@
 """Admin CLI for API keys and audit-log retention.
 
-    kassist keys create --name "Asha (HR)" --groups hr,all-staff [--admin]
+    kassist keys create --name "Asha (HR)" --groups hr,all-staff [--admin] [--expires-days 90]
     kassist keys list
+    kassist keys rotate <key-id>      # new key, same name/groups/role; old one revoked
     kassist keys revoke <key-id>
     kassist retention purge [--days 90]
 
@@ -31,7 +32,16 @@ def add_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> Non
     create.add_argument("--name", required=True, help="who or what the key is for")
     create.add_argument("--groups", default="", help="comma-separated document groups")
     create.add_argument("--admin", action="store_true", help="may manage documents")
+    create.add_argument(
+        "--expires-days",
+        type=int,
+        default=None,
+        help="days until the key stops working (default AUTH_KEY_EXPIRY_DAYS=90; 0 = never)",
+    )
     ksub.add_parser("list", help="list keys (never shows the key itself)")
+    rotate = ksub.add_parser("rotate", help="replace a key: prints the new one, revokes the old")
+    rotate.add_argument("key_id")
+    rotate.add_argument("--expires-days", type=int, default=None)
     revoke = ksub.add_parser("revoke", help="revoke a key by id")
     revoke.add_argument("key_id")
 
@@ -54,29 +64,60 @@ async def _with_engine(fn: Command) -> int:
 
 
 async def keys(args: argparse.Namespace) -> int:
-    from kassist.auth.keys import ApiKeyStore, Role
+    from kassist.auth.keys import ApiKeyRecord, ApiKeyStore, Role, aware
 
-    async def run(_settings: Settings, engine: AsyncEngine) -> int:
+    def expiry_days(requested: int | None, settings: Settings) -> int:
+        return settings.auth.key_expiry_days if requested is None else requested
+
+    def announce(record: ApiKeyRecord, verb: str) -> None:
+        expires = aware(record.expires_at)
+        until = f"expires {expires:%Y-%m-%d}" if expires else "never expires"
+        print(
+            f"{verb} key {record.id} for {record.name!r} "
+            f"(role={record.role}, groups={','.join(record.groups)}, {until}). "
+            "Store it now: it cannot be shown again.",
+            file=sys.stderr,
+        )
+
+    async def run(settings: Settings, engine: AsyncEngine) -> int:
         store = ApiKeyStore(engine)
         if args.keys_command == "create":
             groups = [g for g in args.groups.split(",") if g.strip()]
             record, key = await store.create(
-                args.name, groups, Role.ADMIN if args.admin else Role.USER
+                args.name,
+                groups,
+                Role.ADMIN if args.admin else Role.USER,
+                expires_in_days=expiry_days(args.expires_days, settings),
             )
             print(key)
-            print(
-                f"Created key {record.id} for {record.name!r} "
-                f"(role={record.role}, groups={','.join(record.groups)}). "
-                "Store it now: it cannot be shown again.",
-                file=sys.stderr,
+            announce(record, "Created")
+            return 0
+        if args.keys_command == "rotate":
+            rotated = await store.rotate(
+                args.key_id, expires_in_days=expiry_days(args.expires_days, settings)
             )
+            if rotated is None:
+                print(f"No active key with id {args.key_id}", file=sys.stderr)
+                return 1
+            record, key = rotated
+            print(key)
+            announce(record, "Rotated: old key revoked; new")
             return 0
         if args.keys_command == "list":
+            now = datetime.now(UTC)
             for r in await store.list_keys():
-                state = "revoked" if r.revoked_at else "active"
+                expires, used = aware(r.expires_at), aware(r.last_used_at)
+                if r.revoked_at:
+                    state = "revoked"
+                elif expires is not None and expires <= now:
+                    state = "expired"
+                else:
+                    state = "active"
+                until = f"expires {expires:%Y-%m-%d}" if expires else "never expires"
+                last = f"used {used:%Y-%m-%d}" if used else "never used"
                 print(
-                    f"{r.id}  {r.key_prefix}…  {state:<7}  {r.role:<5}  "
-                    f"{','.join(r.groups):<30}  {r.name}"
+                    f"{r.id}  {r.key_prefix}...  {state:<7}  {r.role:<5}  {until:<18}  "
+                    f"{last:<15}  {','.join(r.groups):<30}  {r.name}"
                 )
             return 0
         if await store.revoke(args.key_id):

@@ -237,6 +237,10 @@ class AuthSettings(BaseSettings):
     # "dev": groups from the X-User-Groups header, caller is admin. Never in production.
     mode: Literal["api_key", "dev"] = "api_key"
     rate_limit_per_minute: int = Field(default=30, ge=0)  # per principal; 0 = off
+    # "database": counters in Postgres, correct with several API replicas (default).
+    # "memory": per process, exact only with one replica; no database round trip.
+    rate_limit_backend: Literal["database", "memory"] = "database"
+    key_expiry_days: int = Field(default=90, ge=0)  # new keys; 0 = never expire
     key_cache_ttl_s: float = Field(default=30.0, ge=0)  # revocation takes effect within this
 
 
