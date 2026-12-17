@@ -72,6 +72,8 @@ class ApiKeyRecord(Base):
     role: Mapped[str] = mapped_column(String(16), default=Role.USER.value)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     def principal(self) -> Principal:
         return Principal(self.id, self.name, normalise_groups(self.groups), Role(self.role))
@@ -92,11 +94,9 @@ class ApiKeyStore:
     async def ensure_schema(self) -> None:
         if self._ready:
             return
-        async with self._engine.begin() as conn:
-            await conn.run_sync(
-                Base.metadata.create_all,
-                tables=[ApiKeyRecord.__table__],  # type: ignore[list-item]
-            )
+        from kassist.db import migrate
+
+        await migrate(self._engine)
         self._ready = True
 
     async def create(

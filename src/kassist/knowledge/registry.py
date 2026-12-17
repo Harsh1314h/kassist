@@ -5,18 +5,23 @@ exist, which version (content hash) is indexed, did ingestion succeed, who may r
 it?". Keeping them separate means the vector index can always be rebuilt from the
 registry plus the source files.
 
-Schema is created with `create_all` at startup for now; Alembic migrations arrive
-with the first schema change (tracked in the README roadmap).
+The schema is managed by Alembic migrations (`kassist.db`), applied lazily before the
+first query or explicitly with `kassist db upgrade`.
+
+The registry is also the ingestion job queue: a QUEUED row is a job, a worker claims it
+with a conditional UPDATE (so two workers never process the same document) and the
+row's `updated_at` is the lease — a PROCESSING row nobody has touched for longer than
+the lease belongs to a worker that died, and is queued again.
 """
 
 from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
-from sqlalchemy import JSON, DateTime, Integer, String, Text, func, select, text
+from sqlalchemy import JSON, DateTime, Integer, String, Text, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -50,6 +55,8 @@ class DocumentRecord(Base):
     size_bytes: Mapped[int] = mapped_column(Integer)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0)
     acl_groups: Mapped[list[str]] = mapped_column(JSON, default=list)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    uploaded_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
@@ -70,8 +77,9 @@ class DocumentRegistry:
         """Idempotent; called lazily so the API can start while Postgres is still booting."""
         if self._schema_ready:
             return
-        async with self._engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+        from kassist.db import migrate  # late import: migrations import this module
+
+        await migrate(self._engine)
         self._schema_ready = True
 
     async def ping(self) -> None:
@@ -127,6 +135,7 @@ class DocumentRegistry:
         source_type: str,
         size_bytes: int,
         acl_groups: list[str],
+        uploaded_by: str | None = None,
     ) -> DocumentRecord:
         """Register a new document, or a new version of an existing one, as QUEUED.
 
@@ -148,6 +157,8 @@ class DocumentRegistry:
             record.acl_groups = acl_groups
             record.status = DocumentStatus.QUEUED.value
             record.error = None
+            record.attempts = 0
+            record.uploaded_by = uploaded_by
             record.updated_at = _now()
             return record
 
@@ -172,6 +183,122 @@ class DocumentRegistry:
             if title is not None:
                 record.title = title
             record.updated_at = _now()
+
+    # ------------------------------------------------------------------ job queue
+
+    async def claim(self, document_id: str) -> bool:
+        """QUEUED -> PROCESSING for this document, atomically. False if someone else
+        (another worker, or the API's background task) already claimed it."""
+        await self.ensure_schema()
+        async with self._sessions() as session, session.begin():
+            result = await session.execute(
+                update(DocumentRecord)
+                .where(
+                    DocumentRecord.id == document_id,
+                    DocumentRecord.status == DocumentStatus.QUEUED.value,
+                )
+                .values(
+                    status=DocumentStatus.PROCESSING.value,
+                    attempts=DocumentRecord.attempts + 1,
+                    updated_at=_now(),
+                )
+            )
+            return bool(result.rowcount)  # type: ignore[attr-defined]
+
+    async def claim_next(self) -> DocumentRecord | None:
+        """Claim the oldest queued document, or None when the queue is empty."""
+        await self.ensure_schema()
+        for _ in range(5):  # lost a race to another worker: try the next one
+            async with self._sessions() as session:
+                candidate = await session.scalar(
+                    select(DocumentRecord.id)
+                    .where(DocumentRecord.status == DocumentStatus.QUEUED.value)
+                    .order_by(DocumentRecord.updated_at)
+                    .limit(1)
+                )
+            if candidate is None:
+                return None
+            if await self.claim(candidate):
+                return await self.get(candidate)
+        return None
+
+    async def touch(self, document_id: str) -> None:
+        """Renew the lease of a document being processed."""
+        await self.ensure_schema()
+        async with self._sessions() as session, session.begin():
+            await session.execute(
+                update(DocumentRecord)
+                .where(DocumentRecord.id == document_id)
+                .values(updated_at=_now())
+            )
+
+    async def requeue_stale(self, lease_s: float, max_attempts: int) -> tuple[int, int]:
+        """PROCESSING rows whose lease expired: queue again, or fail after max_attempts.
+
+        Returns (requeued, failed)."""
+        await self.ensure_schema()
+        cutoff = _now() - timedelta(seconds=lease_s)
+        stale = (
+            DocumentRecord.status == DocumentStatus.PROCESSING.value,
+            DocumentRecord.updated_at < cutoff,
+        )
+        async with self._sessions() as session, session.begin():
+            failed = await session.execute(
+                update(DocumentRecord)
+                .where(*stale, DocumentRecord.attempts >= max_attempts)
+                .values(
+                    status=DocumentStatus.FAILED.value,
+                    error=f"Processing was interrupted {max_attempts} times; "
+                    "upload the file again or contact an administrator",
+                    updated_at=_now(),
+                )
+            )
+            requeued = await session.execute(
+                update(DocumentRecord)
+                .where(*stale, DocumentRecord.attempts < max_attempts)
+                .values(status=DocumentStatus.QUEUED.value, updated_at=_now())
+            )
+        return (
+            int(requeued.rowcount or 0),  # type: ignore[attr-defined]
+            int(failed.rowcount or 0),  # type: ignore[attr-defined]
+        )
+
+    async def requeue(self, document_id: str) -> bool:
+        """Queue a document again (re-index from the stored original). False if it is
+        unknown or already queued/processing."""
+        await self.ensure_schema()
+        async with self._sessions() as session, session.begin():
+            result = await session.execute(
+                update(DocumentRecord)
+                .where(
+                    DocumentRecord.id == document_id,
+                    DocumentRecord.status.in_(
+                        [DocumentStatus.INDEXED.value, DocumentStatus.FAILED.value]
+                    ),
+                )
+                .values(
+                    status=DocumentStatus.QUEUED.value, error=None, attempts=0, updated_at=_now()
+                )
+            )
+            return bool(result.rowcount)  # type: ignore[attr-defined]
+
+    async def count_by_status(self) -> dict[str, int]:
+        await self.ensure_schema()
+        async with self._sessions() as session:
+            rows = await session.execute(
+                select(DocumentRecord.status, func.count()).group_by(DocumentRecord.status)
+            )
+            return {status: int(n) for status, n in rows.all()}
+
+    async def hash_in_use(self, content_hash: str) -> bool:
+        await self.ensure_schema()
+        async with self._sessions() as session:
+            n = await session.scalar(
+                select(func.count())
+                .select_from(DocumentRecord)
+                .where(DocumentRecord.content_hash == content_hash)
+            )
+            return bool(n)
 
     async def delete(self, document_id: str) -> bool:
         await self.ensure_schema()

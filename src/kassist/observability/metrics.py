@@ -11,7 +11,14 @@ offline evaluation runs never pollute production metrics.
 
 from __future__ import annotations
 
-from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
+from prometheus_client import (
+    CollectorRegistry,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+    start_http_server,
+)
 from prometheus_client.exposition import CONTENT_TYPE_LATEST
 
 from kassist import __version__
@@ -103,6 +110,12 @@ INGESTED_DOCUMENTS = Counter(
     ["status"],
     registry=REGISTRY,
 )
+INGEST_QUEUE = Gauge(
+    "kassist_ingest_documents",
+    "Documents by ingestion status (queued = waiting for the worker)",
+    ["status"],
+    registry=REGISTRY,
+)
 AUDIT_FAILURES = Counter(
     "kassist_audit_record_failures_total",
     "Answers that could not be written to the interaction audit log",
@@ -148,3 +161,8 @@ def observe_answer(
         GUARDRAIL_FINDINGS.labels(code=code).inc()
     for key, ms in timings_ms.items():
         STAGE_LATENCY.labels(stage=key.removesuffix("_ms")).observe(ms / 1000)
+
+
+def start_metrics_server(port: int) -> None:
+    """Expose this process's metrics on their own port (the worker has no HTTP API)."""
+    start_http_server(port, registry=REGISTRY)

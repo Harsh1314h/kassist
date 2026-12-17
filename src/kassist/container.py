@@ -22,9 +22,11 @@ from kassist.generation.prompts import load_prompt
 from kassist.guardrails.injection import PromptGuardClassifier
 from kassist.guardrails.pipeline import Guardrails
 from kassist.guardrails.policy import load_policy
+from kassist.ingestion.blobs import BlobStore
 from kassist.ingestion.chunking import Chunker
 from kassist.ingestion.limits import ParseLimits
 from kassist.ingestion.service import IngestionService
+from kassist.ingestion.worker import IngestionWorker
 from kassist.knowledge.embeddings import FastEmbedDense, FastEmbedSparse
 from kassist.knowledge.registry import DocumentRegistry
 from kassist.knowledge.vector_store import QdrantChunkStore
@@ -98,6 +100,16 @@ def build_answer_service(
     )
 
 
+def build_worker(settings: Settings, ingestion: IngestionService) -> IngestionWorker:
+    ing = settings.ingestion
+    return IngestionWorker(
+        ingestion,
+        poll_interval_s=ing.worker_poll_s,
+        lease_s=ing.worker_lease_s,
+        max_attempts=ing.worker_max_attempts,
+    )
+
+
 def build_services(
     settings: Settings,
     *,
@@ -128,6 +140,9 @@ def build_services(
             max_table_rows=ing.max_table_rows,
             max_chunks=ing.max_chunks,
         ),
+        blobs=BlobStore(ing.upload_dir),
+        parse_timeout_s=ing.parse_timeout_s or None,
+        parse_max_memory_bytes=ing.parse_max_memory_mb * 1_048_576,
     )
     retriever = HybridRetriever(
         store=store,

@@ -34,3 +34,6 @@ eval/reports/
 .idea/
 .DS_Store
 Thumbs.db
+
+# uploaded originals kept by the ingestion queue (local runs)
+var/

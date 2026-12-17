@@ -2,11 +2,14 @@
 
 Two-step API so the HTTP layer can answer fast and process in the background:
 
-* `submit()`  — cheap: validates, hashes, skips unchanged content, records QUEUED.
-* `process()` — expensive: parsing, embedding and indexing (CPU-bound work runs
-  in worker threads).
+* `submit()`  — cheap: validates, hashes, skips unchanged content, stores the original
+  file and records the document as QUEUED (a durable job).
+* `process()` — expensive: claims the job, then parses (in a child process with a time
+  limit in production), embeds and indexes.
 
-`ingest()` does both, for the CLI and tests.
+Who calls `process()`: the ingestion worker (`kassist worker`, or the loop inside the
+API), which picks up queued jobs — including those left behind by a restart. `ingest()`
+does both steps inline, for the CLI and tests.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from enum import StrEnum
 from pathlib import PurePath
 
 from kassist.core.logging import get_logger
+from kassist.ingestion.blobs import BlobStore
 from kassist.ingestion.chunking import Chunker
 from kassist.ingestion.errors import FileTooLargeError, IngestionError, UnsupportedFileTypeError
 from kassist.ingestion.limits import DEFAULT_LIMITS, ParseLimits
@@ -29,7 +33,8 @@ from kassist.ingestion.loaders import (
     is_supported,
     load_document,
 )
-from kassist.ingestion.models import DocumentMetadata, SourceType
+from kassist.ingestion.models import DocumentMetadata, ParsedDocument, SourceType
+from kassist.ingestion.sandbox import parse_isolated
 from kassist.knowledge.embeddings import DenseEmbedder, SparseEmbedder
 from kassist.knowledge.registry import DocumentRegistry, DocumentStatus
 from kassist.knowledge.vector_store import QdrantChunkStore
@@ -96,6 +101,9 @@ class IngestionService:
         max_bytes: int,
         default_acl_groups: list[str],
         limits: ParseLimits = DEFAULT_LIMITS,
+        blobs: BlobStore | None = None,
+        parse_timeout_s: float | None = None,
+        parse_max_memory_bytes: int = 0,
     ) -> None:
         self.registry = registry
         self.store = store
@@ -105,6 +113,13 @@ class IngestionService:
         self.max_bytes = max_bytes
         self._default_acl = default_acl_groups
         self._limits = limits
+        # Originals on disk make the queue durable; without them (tests, the hermetic
+        # eval harness) `process` needs the bytes passed in.
+        self.blobs = blobs
+        # None = parse in a thread (trusted input: tests, eval); production parses each
+        # file in a child process that is killed after this many seconds.
+        self._parse_timeout_s = parse_timeout_s
+        self._parse_max_memory = parse_max_memory_bytes
         # One document at a time per process: embedding saturates the CPU anyway,
         # and it bounds memory when many uploads arrive at once.
         self._process_lock = asyncio.Lock()
@@ -118,6 +133,7 @@ class IngestionService:
         acl_groups: list[str] | None = None,
         *,
         force: bool = False,
+        uploaded_by: str | None = None,
     ) -> Submission:
         """`force=True` re-indexes identical content — needed after a parser/chunker change,
         which the content hash cannot see."""
@@ -142,19 +158,33 @@ class IngestionService:
             if existing.status in (DocumentStatus.QUEUED, DocumentStatus.PROCESSING) and same_acl:
                 return Submission(existing.id, SubmitOutcome.IN_PROGRESS)
 
+        if self.blobs is not None:
+            # Bytes first, then the queue row: a worker must never see a job whose file
+            # is not on disk yet.
+            await asyncio.to_thread(self.blobs.put, content_hash, data)
         record = await self.registry.upsert_queued(
             source_name=source_name,
             content_hash=content_hash,
             source_type=_SOURCE_TYPE_BY_EXT[extension_of(source_name)].value,
             size_bytes=len(data),
             acl_groups=acl,
+            uploaded_by=uploaded_by,
         )
+        if existing is not None and existing.content_hash != content_hash:
+            await self._drop_blob_if_unused(existing.content_hash)
         log.info("ingest.queued", document_id=record.id, source=source_name, bytes=len(data))
         return Submission(record.id, SubmitOutcome.QUEUED)
 
     # ------------------------------------------------------------------ step 2
 
-    async def process(self, document_id: str, data: bytes) -> IngestionResult:
+    async def process(
+        self, document_id: str, data: bytes | None = None, *, claimed: bool = False
+    ) -> IngestionResult:
+        """Parse, embed and index one queued document.
+
+        Claims the job first (QUEUED -> PROCESSING, atomically) unless the caller already
+        did (`claimed=True`, the worker). If another worker got there first, returns
+        IN_PROGRESS without doing anything. `data=None` reads the stored original."""
         record = await self.registry.get(document_id)
         if record is None:
             raise LookupError(f"Unknown document {document_id}")
@@ -165,9 +195,13 @@ class IngestionService:
             return round((time.perf_counter() - started) * 1000, 1)
 
         async with self._process_lock:
-            await self.registry.set_status(document_id, DocumentStatus.PROCESSING)
+            if not claimed and not await self.registry.claim(document_id):
+                return IngestionResult(document_id, source_name, SubmitOutcome.IN_PROGRESS)
             try:
-                parsed = await asyncio.to_thread(load_document, data, source_name, self._limits)
+                if data is None:
+                    data = await self._load_original(record.content_hash)
+                parsed = await self._parse(data, source_name)
+                await self.registry.touch(document_id)  # renew the lease
                 if not parsed.title:
                     parsed = replace(parsed, title=title_from_filename(source_name))
                 chunks = self._chunker.chunk(parsed, document_id)
@@ -185,6 +219,7 @@ class IngestionService:
                 dense, sparse = await asyncio.gather(
                     self._dense.embed_documents(texts), self._sparse.embed_documents(texts)
                 )
+                await self.registry.touch(document_id)
                 await self.store.ensure_collection(self._dense.dimension)
                 meta = DocumentMetadata(
                     document_id=document_id,
@@ -244,9 +279,12 @@ class IngestionService:
         acl_groups: list[str] | None = None,
         *,
         force: bool = False,
+        uploaded_by: str | None = None,
     ) -> IngestionResult:
         try:
-            submission = await self.submit(data, source_name, acl_groups, force=force)
+            submission = await self.submit(
+                data, source_name, acl_groups, force=force, uploaded_by=uploaded_by
+            )
         except IngestionError as exc:
             return IngestionResult("", source_name, DocumentStatus.FAILED, error=str(exc))
         if submission.outcome is not SubmitOutcome.QUEUED:
@@ -254,7 +292,37 @@ class IngestionService:
         return await self.process(submission.document_id, data)
 
     async def delete(self, document_id: str) -> bool:
-        if await self.registry.get(document_id) is None:
+        record = await self.registry.get(document_id)
+        if record is None:
             return False
         await self.store.delete_document(document_id)  # index first: no orphaned chunks
-        return await self.registry.delete(document_id)
+        deleted = await self.registry.delete(document_id)
+        await self._drop_blob_if_unused(record.content_hash)
+        return deleted
+
+    # ------------------------------------------------------------------ helpers
+
+    async def _parse(self, data: bytes, source_name: str) -> ParsedDocument:
+        if self._parse_timeout_s is None:
+            return await asyncio.to_thread(load_document, data, source_name, self._limits)
+        return await parse_isolated(
+            data,
+            source_name,
+            self._limits,
+            timeout_s=self._parse_timeout_s,
+            max_memory_bytes=self._parse_max_memory,
+        )
+
+    async def _load_original(self, content_hash: str) -> bytes:
+        data = (
+            await asyncio.to_thread(self.blobs.get, content_hash)
+            if self.blobs is not None
+            else None
+        )
+        if data is None:
+            raise IngestionError("The original file is no longer stored; upload it again")
+        return data
+
+    async def _drop_blob_if_unused(self, content_hash: str) -> None:
+        if self.blobs is not None and not await self.registry.hash_in_use(content_hash):
+            await asyncio.to_thread(self.blobs.delete, content_hash)

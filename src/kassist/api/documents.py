@@ -1,8 +1,9 @@
 """/v1/documents — upload, inspect and delete documents in the knowledge base.
 
-Uploads return **202 Accepted** with a status URL: parsing and embedding run in a
-background task so the request is not held open for large files. Poll
-`GET /v1/documents/{id}` until `status` is `indexed` or `failed`.
+Uploads return **202 Accepted** with a status URL: the original is stored and the
+document queued; the ingestion worker parses and embeds it, so the request is not held
+open for large files and a restart loses nothing. Poll `GET /v1/documents/{id}` until
+`status` is `indexed` or `failed`.
 """
 
 from __future__ import annotations
@@ -25,9 +26,10 @@ from fastapi import (
 )
 from pydantic import BaseModel
 
-from kassist.auth.dependencies import require_admin
+from kassist.auth.dependencies import AdminPrincipal, require_admin
 from kassist.ingestion.errors import FileTooLargeError, UnsupportedFileTypeError
 from kassist.ingestion.service import IngestionService, SubmitOutcome
+from kassist.ingestion.worker import IngestionWorker
 from kassist.knowledge.registry import DocumentRecord, DocumentStatus
 from kassist.observability import metrics
 
@@ -49,6 +51,8 @@ class DocumentOut(BaseModel):
     chunk_count: int
     acl_groups: list[str]
     content_hash: str
+    attempts: int
+    uploaded_by: str | None
     created_at: datetime
     updated_at: datetime
 
@@ -65,6 +69,8 @@ class DocumentOut(BaseModel):
             chunk_count=r.chunk_count,
             acl_groups=list(r.acl_groups),
             content_hash=r.content_hash,
+            attempts=r.attempts or 0,
+            uploaded_by=r.uploaded_by,
             created_at=r.created_at,
             updated_at=r.updated_at,
         )
@@ -107,6 +113,23 @@ async def _process_and_observe(service: IngestionService, document_id: str, data
     metrics.INGESTED_DOCUMENTS.labels(status=str(result.status)).inc()
 
 
+def _dispatch(
+    request: Request,
+    background: BackgroundTasks,
+    service: IngestionService,
+    document_id: str,
+    data: bytes,
+) -> None:
+    """Hand a queued document to whoever processes it."""
+    worker: IngestionWorker | None = getattr(request.app.state, "worker", None)
+    if worker is not None:
+        worker.wake()  # in-process worker: start now rather than at the next poll
+    elif service.blobs is None:
+        # No durable store (tests, minimal setups): process right after the response.
+        background.add_task(_process_and_observe, service, document_id, data)
+    # else: a separate `kassist worker` process polls the queue.
+
+
 @router.post(
     "",
     response_model=SubmissionOut,
@@ -117,6 +140,7 @@ async def upload_document(
     request: Request,
     response: Response,
     background: BackgroundTasks,
+    principal: AdminPrincipal,
     file: Annotated[UploadFile, File(description="PDF, DOCX, HTML, MD, TXT, CSV or XLSX")],
     acl_groups: Annotated[
         str | None, Form(description="Comma-separated groups allowed to read it")
@@ -129,14 +153,16 @@ async def upload_document(
     groups = [g.strip() for g in acl_groups.split(",") if g.strip()] if acl_groups else None
 
     try:
-        submission = await service.submit(data, file.filename, groups)
+        submission = await service.submit(
+            data, file.filename, groups, uploaded_by=principal.name[:128]
+        )
     except UnsupportedFileTypeError as exc:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(exc)) from exc
     except FileTooLargeError as exc:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, str(exc)) from exc
 
     if submission.outcome is SubmitOutcome.QUEUED:
-        background.add_task(_process_and_observe, service, submission.document_id, data)
+        _dispatch(request, background, service, submission.document_id, data)
     else:
         response.status_code = status.HTTP_200_OK
     return SubmissionOut(
@@ -167,6 +193,29 @@ async def get_document(request: Request, document_id: str) -> DocumentOut:
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
     return DocumentOut.of(record)
+
+
+@router.post(
+    "/{document_id}/reindex", response_model=SubmissionOut, status_code=status.HTTP_202_ACCEPTED
+)
+async def reindex_document(
+    request: Request, background: BackgroundTasks, document_id: str
+) -> SubmissionOut:
+    """Queue a document again from its stored original — after a parser or chunking
+    upgrade, or to retry a failure that has since been fixed."""
+    service = _service(request)
+    if service.blobs is None or await service.registry.get(document_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
+    if not await service.registry.requeue(document_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Document is already queued or processing")
+    worker: IngestionWorker | None = getattr(request.app.state, "worker", None)
+    if worker is not None:
+        worker.wake()
+    return SubmissionOut(
+        document_id=document_id,
+        outcome=SubmitOutcome.QUEUED,
+        status_url=str(request.url_for("get_document", document_id=document_id)),
+    )
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

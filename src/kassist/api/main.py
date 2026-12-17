@@ -6,6 +6,8 @@ never hits the network, in-memory Qdrant, SQLite) without monkey-patching global
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,7 +18,7 @@ from kassist import __version__
 from kassist.api import chat, documents, health
 from kassist.api.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from kassist.auth.dependencies import RateLimiter
-from kassist.container import Services, build_services
+from kassist.container import Services, build_services, build_worker
 from kassist.core.config import Environment, Settings, get_settings
 from kassist.core.logging import configure_logging, get_logger
 from kassist.generation.llm import LLMError
@@ -59,6 +61,14 @@ def create_app(
                 "postgres": svc.ingestion.registry.ping,
             }
         )
+        # Single-process setups run the ingestion worker here; Compose runs it as its own
+        # service (INGEST_WORKER_IN_API=false) so uploads never compete with answers.
+        app.state.worker = None
+        worker_task: asyncio.Task[None] | None = None
+        stop_worker = asyncio.Event()
+        if settings.ingestion.worker_in_api and svc.ingestion.blobs is not None:
+            app.state.worker = build_worker(settings, svc.ingestion)
+            worker_task = asyncio.create_task(app.state.worker.run(stop_worker))
         log.info(
             "app.startup",
             env=settings.app_env.value,
@@ -69,6 +79,10 @@ def create_app(
         try:
             yield
         finally:
+            if worker_task is not None:
+                stop_worker.set()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await asyncio.wait_for(worker_task, timeout=30)
             await svc.aclose()
             shutdown_tracing()  # flush buffered spans before exit
             log.info("app.shutdown")

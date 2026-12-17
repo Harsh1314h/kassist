@@ -29,6 +29,7 @@ dependencies = [
     # Not imported by kassist: openpyxl switches to it when installed, which protects XLSX
     # parsing against XML entity-expansion attacks (guarded by a test).
     "defusedxml>=0.7.1",
+    "alembic>=1.14",
 ]
 
 [dependency-groups]

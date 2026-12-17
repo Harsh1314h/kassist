@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
@@ -123,6 +124,17 @@ class IngestionSettings(BaseSettings):
     max_pdf_pages: int = Field(default=2000, gt=0)
     max_table_rows: int = Field(default=100_000, gt=0)  # CSV rows / XLSX rows over all sheets
     max_chunks: int = Field(default=5000, gt=0)  # chunks embedded for one document
+    # Durable queue (ADR-0012): originals are kept here so queued work survives restarts.
+    upload_dir: Path = Path("var/uploads")
+    # Each file is parsed in a child process killed after this long; 0 = parse in a
+    # thread with no time limit (only for trusted input).
+    parse_timeout_s: float = Field(default=120.0, ge=0)
+    parse_max_memory_mb: int = Field(default=2048, ge=0)  # Linux only; 0 = unlimited
+    worker_in_api: bool = True  # False when a separate `kassist worker` runs (Compose)
+    worker_poll_s: float = Field(default=2.0, gt=0)
+    worker_lease_s: float = Field(default=600.0, gt=0)  # PROCESSING longer = worker died
+    worker_max_attempts: int = Field(default=3, ge=1)
+    worker_metrics_port: int = Field(default=0, ge=0, le=65535)  # 0 = no metrics endpoint
     default_acl_groups: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["public"])
 
     @field_validator("default_acl_groups", mode="before")

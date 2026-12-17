@@ -53,6 +53,9 @@ class InteractionRecord(Base):
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    # Who asked: key/user id and display name. Groups alone cannot answer "who saw this?"
+    principal_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    principal_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
 
 class FeedbackRecord(Base):
@@ -82,11 +85,9 @@ class InteractionStore:
     async def ensure_schema(self) -> None:
         if self._ready:
             return
-        async with self._engine.begin() as conn:
-            await conn.run_sync(
-                Base.metadata.create_all,
-                tables=[InteractionRecord.__table__, FeedbackRecord.__table__],  # type: ignore[list-item]
-            )
+        from kassist.db import migrate
+
+        await migrate(self._engine)
         self._ready = True
 
     async def record(
