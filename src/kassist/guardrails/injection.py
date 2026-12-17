@@ -13,6 +13,7 @@ telling the model to misbehave). The classifier is not, to keep per-question cos
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -117,8 +118,51 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
 )
 
 
+# Letters from other scripts that render like Latin ones (an "ignore" spelled with a
+# Cyrillic o, U+043E). Code points, not glyphs, so the table itself cannot be misread.
+_CONFUSABLES = str.maketrans(
+    {
+        # Cyrillic lowercase
+        0x0430: "a", 0x0435: "e", 0x043E: "o", 0x0440: "p", 0x0441: "c", 0x0445: "x",
+        0x0443: "y", 0x0456: "i", 0x0458: "j", 0x0455: "s", 0x04BB: "h", 0x0501: "d",
+        0x04CF: "l", 0x051B: "q", 0x051D: "w",
+        # Cyrillic uppercase
+        0x0410: "A", 0x0412: "B", 0x0415: "E", 0x041A: "K", 0x041C: "M", 0x041D: "H",
+        0x041E: "O", 0x0420: "P", 0x0421: "C", 0x0422: "T", 0x0425: "X", 0x0423: "Y",
+        0x0406: "I", 0x0408: "J", 0x0405: "S",
+        # Greek lowercase
+        0x03B1: "a", 0x03B5: "e", 0x03B9: "i", 0x03BA: "k", 0x03BD: "v", 0x03BF: "o",
+        0x03C1: "p", 0x03C4: "t", 0x03C5: "u",
+        # Greek uppercase
+        0x0391: "A", 0x0392: "B", 0x0395: "E", 0x0396: "Z", 0x0397: "H", 0x0399: "I",
+        0x039A: "K", 0x039C: "M", 0x039D: "N", 0x039F: "O", 0x03A1: "P", 0x03A4: "T",
+        0x03A5: "Y", 0x03A7: "X",
+    }
+)  # fmt: skip
+_DROPPED_CATEGORIES = {"Cf", "Mn"}  # invisible format characters, combining marks
+
+
+def normalise_for_matching(text: str) -> str:
+    """Undo cheap obfuscation before the patterns run.
+
+    * compatibility forms (fullwidth, ligatures, non-breaking spaces) fold to plain ones;
+    * zero-width and other invisible characters, and combining accents, are removed;
+    * look-alike Cyrillic and Greek letters map to their Latin twins.
+
+    Only the copy used for matching is changed; the text the pipeline works with is not.
+    Not covered: leetspeak, spaced-out letters, other languages, encodings such as base64
+    — those are the ML classifier's job (ADR-0007).
+    """
+    if text.isascii():
+        return text
+    decomposed = unicodedata.normalize("NFKD", text)
+    kept = "".join(ch for ch in decomposed if unicodedata.category(ch) not in _DROPPED_CATEGORIES)
+    return kept.translate(_CONFUSABLES)
+
+
 def heuristic_matches(text: str) -> list[str]:
     """Names of the injection patterns found in `text` (empty = clean)."""
+    text = normalise_for_matching(text)
     return [name for name, pattern in PATTERNS if pattern.search(text)]
 
 

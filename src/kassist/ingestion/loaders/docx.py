@@ -10,6 +10,7 @@ from docx.document import Document as DocxDocument
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
+from kassist.ingestion.limits import ParseLimits, check_archive
 from kassist.ingestion.loaders._util import (
     clean,
     heading_path,
@@ -45,7 +46,8 @@ def _table_text(table: Table) -> str:
     return "\n".join(serialise_row(headers, r) for r in body)
 
 
-def load_docx(data: bytes) -> ParsedDocument:
+def load_docx(data: bytes, limits: ParseLimits) -> ParsedDocument:
+    check_archive(data, limits, "DOCX")  # a .docx is a zip archive: bound it before unpacking
     document: DocxDocument = docx.Document(io.BytesIO(data))
     title = (document.core_properties.title or "").strip() or None
 

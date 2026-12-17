@@ -14,10 +14,10 @@ from fastapi.responses import JSONResponse
 
 from kassist import __version__
 from kassist.api import chat, documents, health
-from kassist.api.middleware import RequestContextMiddleware
+from kassist.api.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from kassist.auth.dependencies import RateLimiter
 from kassist.container import Services, build_services
-from kassist.core.config import Settings, get_settings
+from kassist.core.config import Environment, Settings, get_settings
 from kassist.core.logging import configure_logging, get_logger
 from kassist.generation.llm import LLMError
 from kassist.observability import metrics
@@ -73,11 +73,23 @@ def create_app(
             shutdown_tracing()  # flush buffered spans before exit
             log.info("app.shutdown")
 
+    # The interactive docs describe every endpoint to anyone who can reach the service;
+    # they are a development aid, so production does not serve them.
+    docs = settings.app_env is not Environment.PROD
     app = FastAPI(
         title="kassist — Enterprise Knowledge Assistant",
         version=__version__,
         description="Grounded RAG over enterprise documents, with citations.",
         lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+    # Added first = innermost: RequestContextMiddleware (outermost) still logs and counts
+    # the requests this one rejects. One MiB of slack covers multipart framing and fields.
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        upload_max_bytes=int(settings.ingestion.max_upload_mb * 1_048_576) + 1_048_576,
     )
     app.add_middleware(RequestContextMiddleware)
     app.include_router(health.router)

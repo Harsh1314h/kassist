@@ -20,6 +20,7 @@ from kassist.guardrails.injection import InjectionClassifier
 from kassist.guardrails.pipeline import Guardrails
 from kassist.guardrails.policy import GuardrailPolicy, load_policy
 from kassist.ingestion.chunking import Chunker
+from kassist.ingestion.limits import DEFAULT_LIMITS, ParseLimits
 from kassist.ingestion.service import IngestionService
 from kassist.knowledge.embeddings import SparseVector
 from kassist.knowledge.registry import DocumentRegistry
@@ -87,6 +88,7 @@ def make_service(
     max_bytes: int = 5 * 1_048_576,
     max_tokens: int = 120,
     overlap_tokens: int = 20,
+    limits: ParseLimits = DEFAULT_LIMITS,
 ) -> IngestionService:
     return IngestionService(
         registry=DocumentRegistry.from_url(db_url),
@@ -96,6 +98,7 @@ def make_service(
         chunker=Chunker(max_tokens, overlap_tokens),
         max_bytes=max_bytes,
         default_acl_groups=["public"],
+        limits=limits,
     )
 
 
@@ -169,7 +172,9 @@ class FixedClassifier:
     def __init__(self, score: float | None) -> None:
         self._score = score
         self.calls = 0
+        self.seen: list[str] = []  # exactly what would have left the process
 
     async def score(self, text: str) -> float | None:
         self.calls += 1
+        self.seen.append(text)
         return self._score

@@ -117,6 +117,12 @@ class IngestionSettings(BaseSettings):
     chunk_max_tokens: int = Field(default=400, ge=64, le=2048)
     chunk_overlap_tokens: int = Field(default=60, ge=0)
     max_upload_mb: float = Field(default=25.0, gt=0)
+    # The upload size alone does not bound the work a file causes (zip bombs, huge page
+    # or row counts, hours of embedding). See kassist/ingestion/limits.py and ADR-0011.
+    max_uncompressed_mb: float = Field(default=100.0, gt=0)  # DOCX/XLSX once unpacked
+    max_pdf_pages: int = Field(default=2000, gt=0)
+    max_table_rows: int = Field(default=100_000, gt=0)  # CSV rows / XLSX rows over all sheets
+    max_chunks: int = Field(default=5000, gt=0)  # chunks embedded for one document
     default_acl_groups: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["public"])
 
     @field_validator("default_acl_groups", mode="before")
@@ -232,13 +238,17 @@ class Settings(BaseSettings):
 
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "kassist_chunks"
+    # Qdrant has no authentication unless a key is configured on the server
+    # (QDRANT__SERVICE__API_KEY). Set the same value here whenever Qdrant is reachable
+    # from anything but this machine.
+    qdrant_api_key: SecretStr | None = None
     postgres_dsn: SecretStr = SecretStr("postgresql://kassist:kassist@localhost:5432/kassist")
 
     langfuse_host: str = "https://cloud.langfuse.com"
     langfuse_public_key: SecretStr | None = None
     langfuse_secret_key: SecretStr | None = None
 
-    @field_validator("langfuse_public_key", "langfuse_secret_key", mode="before")
+    @field_validator("qdrant_api_key", "langfuse_public_key", "langfuse_secret_key", mode="before")
     @classmethod
     def _blank_secret_is_none(cls, value: Any) -> Any:
         return None if isinstance(value, str) and not value.strip() else value

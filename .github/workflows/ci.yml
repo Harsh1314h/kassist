@@ -12,6 +12,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege: every job only reads the repository. A compromised action or
+# dependency cannot push commits, open releases or read other secrets' scopes.
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -101,9 +106,17 @@ jobs:
         run: uv run kassist eval run --suites answers --judge --name answers
       - name: Quality gate
         if: env.GROQ_API_KEY != ''
-        run: >
-          uv run kassist eval gate eval/reports/answers.json
-          --baseline eval/baselines/answers.json
+        run: |
+          # The absolute floors always apply. The regression check needs a committed
+          # baseline, which exists only once a complete answers run has been accepted
+          # (ADR-0008) — until then, pointing at a missing file would fail every run.
+          BASELINE=eval/baselines/answers.json
+          if [ -f "$BASELINE" ]; then
+            uv run kassist eval gate eval/reports/answers.json --baseline "$BASELINE"
+          else
+            echo "::warning::No $BASELINE yet - checking absolute floors only"
+            uv run kassist eval gate eval/reports/answers.json
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

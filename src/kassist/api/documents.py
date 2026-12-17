@@ -89,12 +89,14 @@ def _service(request: Request) -> IngestionService:
 
 
 async def _read_limited(upload: UploadFile, max_bytes: int) -> bytes:
-    """Read at most max_bytes+1 so an oversized upload is rejected without
-    buffering the whole thing in memory."""
+    """Read at most max_bytes+1 so an oversized file is never held in memory.
+
+    `BodySizeLimitMiddleware` has already capped the request as it arrived (so the upload
+    could not fill the disk either); this is the exact per-file check on top of it."""
     data = await upload.read(max_bytes + 1)
     if len(data) > max_bytes:
         raise HTTPException(
-            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status.HTTP_413_CONTENT_TOO_LARGE,
             f"File exceeds the {max_bytes / 1_048_576:.0f} MB limit",
         )
     return data
@@ -131,7 +133,7 @@ async def upload_document(
     except UnsupportedFileTypeError as exc:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(exc)) from exc
     except FileTooLargeError as exc:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, str(exc)) from exc
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, str(exc)) from exc
 
     if submission.outcome is SubmitOutcome.QUEUED:
         background.add_task(_process_and_observe, service, submission.document_id, data)

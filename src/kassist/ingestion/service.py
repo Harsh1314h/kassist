@@ -22,6 +22,7 @@ from pathlib import PurePath
 from kassist.core.logging import get_logger
 from kassist.ingestion.chunking import Chunker
 from kassist.ingestion.errors import FileTooLargeError, IngestionError, UnsupportedFileTypeError
+from kassist.ingestion.limits import DEFAULT_LIMITS, ParseLimits
 from kassist.ingestion.loaders import (
     SUPPORTED_EXTENSIONS,
     extension_of,
@@ -94,6 +95,7 @@ class IngestionService:
         chunker: Chunker,
         max_bytes: int,
         default_acl_groups: list[str],
+        limits: ParseLimits = DEFAULT_LIMITS,
     ) -> None:
         self.registry = registry
         self.store = store
@@ -102,6 +104,7 @@ class IngestionService:
         self._chunker = chunker
         self.max_bytes = max_bytes
         self._default_acl = default_acl_groups
+        self._limits = limits
         # One document at a time per process: embedding saturates the CPU anyway,
         # and it bounds memory when many uploads arrive at once.
         self._process_lock = asyncio.Lock()
@@ -164,12 +167,19 @@ class IngestionService:
         async with self._process_lock:
             await self.registry.set_status(document_id, DocumentStatus.PROCESSING)
             try:
-                parsed = await asyncio.to_thread(load_document, data, source_name)
+                parsed = await asyncio.to_thread(load_document, data, source_name, self._limits)
                 if not parsed.title:
                     parsed = replace(parsed, title=title_from_filename(source_name))
                 chunks = self._chunker.chunk(parsed, document_id)
                 if not chunks:
                     raise IngestionError("Document contains no extractable text")
+                if len(chunks) > self._limits.max_chunks:
+                    # Embedding runs on CPU under a process-wide lock: one oversized
+                    # document would block every other upload for hours.
+                    raise FileTooLargeError(
+                        f"Document splits into {len(chunks):,} chunks; the limit is "
+                        f"{self._limits.max_chunks:,}. Split it into smaller files."
+                    )
 
                 texts = [c.embed_text for c in chunks]
                 dense, sparse = await asyncio.gather(

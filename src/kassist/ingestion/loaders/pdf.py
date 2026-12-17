@@ -16,7 +16,8 @@ import re
 
 from pypdf import PdfReader
 
-from kassist.ingestion.errors import DocumentParseError, EmptyDocumentError
+from kassist.ingestion.errors import DocumentParseError, EmptyDocumentError, FileTooLargeError
+from kassist.ingestion.limits import ParseLimits
 from kassist.ingestion.loaders._util import clean, heading_path, update_heading_stack
 from kassist.ingestion.models import Block, ParsedDocument, SourceType
 
@@ -36,10 +37,14 @@ def _heading_level(line: str) -> int | None:
     return match.group(1).count(".") + 1
 
 
-def load_pdf(data: bytes) -> ParsedDocument:
+def load_pdf(data: bytes, limits: ParseLimits) -> ParsedDocument:
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted:
         raise DocumentParseError("PDF is password-protected")
+    if len(reader.pages) > limits.max_pdf_pages:  # before any page text is extracted
+        raise FileTooLargeError(
+            f"PDF has {len(reader.pages):,} pages; the limit is {limits.max_pdf_pages:,}"
+        )
 
     title = None
     if reader.metadata is not None and reader.metadata.title:

@@ -23,6 +23,7 @@ from kassist.guardrails.injection import PromptGuardClassifier
 from kassist.guardrails.pipeline import Guardrails
 from kassist.guardrails.policy import load_policy
 from kassist.ingestion.chunking import Chunker
+from kassist.ingestion.limits import ParseLimits
 from kassist.ingestion.service import IngestionService
 from kassist.knowledge.embeddings import FastEmbedDense, FastEmbedSparse
 from kassist.knowledge.registry import DocumentRegistry
@@ -106,8 +107,9 @@ def build_services(
     """`qdrant_client` / `registry_url` let the evaluation harness run hermetically
     (in-memory Qdrant, throwaway SQLite) with otherwise production wiring."""
     emb, ing, ret = settings.embeddings, settings.ingestion, settings.retrieval
+    qdrant_key = settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else None
     store = QdrantChunkStore(
-        qdrant_client or AsyncQdrantClient(url=settings.qdrant_url, timeout=30),
+        qdrant_client or AsyncQdrantClient(url=settings.qdrant_url, api_key=qdrant_key, timeout=30),
         settings.qdrant_collection,
     )
     dense = FastEmbedDense(emb.dense_model, batch_size=emb.batch_size, cache_dir=emb.cache_dir)
@@ -120,6 +122,12 @@ def build_services(
         chunker=Chunker(ing.chunk_max_tokens, ing.chunk_overlap_tokens),
         max_bytes=int(ing.max_upload_mb * 1_048_576),
         default_acl_groups=ing.default_acl_groups,
+        limits=ParseLimits(
+            max_uncompressed_bytes=int(ing.max_uncompressed_mb * 1_048_576),
+            max_pdf_pages=ing.max_pdf_pages,
+            max_table_rows=ing.max_table_rows,
+            max_chunks=ing.max_chunks,
+        ),
     )
     retriever = HybridRetriever(
         store=store,

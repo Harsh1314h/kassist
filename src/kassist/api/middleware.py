@@ -11,10 +11,13 @@ import time
 import uuid
 
 import structlog
+from fastapi import HTTPException
 from opentelemetry.trace import SpanKind, Status, StatusCode
+from starlette.datastructures import Headers
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from kassist.core.logging import get_logger
 from kassist.observability import metrics
@@ -22,7 +25,65 @@ from kassist.observability.tracing import current_trace_id, tracer
 
 REQUEST_ID_HEADER = "X-Request-ID"
 TRACE_ID_HEADER = "X-Trace-ID"
+BODY_TOO_LARGE = 413
 log = get_logger(__name__)
+
+
+class BodySizeLimitMiddleware:
+    """Caps the size of request bodies *as they arrive*.
+
+    A size check inside a handler runs too late: the multipart parser has already written
+    the whole upload to a temporary file, and a JSON body is already in memory. This
+    middleware rejects an over-long `Content-Length` before reading anything, and counts
+    the bytes of a body sent without one (chunked transfer), stopping at the limit.
+
+    Uploads get their own, larger limit; every other route gets `default_max_bytes`. A
+    reverse proxy should enforce the same limits in production — this is the backstop.
+    """
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        upload_max_bytes: int,
+        default_max_bytes: int = 4 * 1_048_576,
+        upload_path_prefix: str = "/v1/documents",
+    ) -> None:
+        self._app = app
+        self._upload_max = upload_max_bytes
+        self._default_max = default_max_bytes
+        self._upload_prefix = upload_path_prefix
+
+    def _limit(self, path: str) -> int:
+        return self._upload_max if path.startswith(self._upload_prefix) else self._default_max
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+        limit = self._limit(scope["path"])
+        detail = f"Request body exceeds the {limit / 1_048_576:.0f} MB limit"
+
+        declared = Headers(scope=scope).get("content-length", "")
+        if declared.isdigit() and int(declared) > limit:
+            response = JSONResponse({"detail": detail}, status_code=BODY_TOO_LARGE)
+            await response(scope, receive, send)
+            return
+
+        received = 0
+
+        async def counted() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > limit:
+                    # Raised inside the handler's body parsing; FastAPI turns it into
+                    # the 413 response.
+                    raise HTTPException(BODY_TOO_LARGE, detail)
+            return message
+
+        await self._app(scope, counted, send)
 
 
 def route_template(request: Request) -> str:

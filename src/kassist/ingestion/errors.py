@@ -16,7 +16,8 @@ class UnsupportedFileTypeError(IngestionError):
 
 
 class FileTooLargeError(IngestionError):
-    pass
+    """Over the upload size limit — or within it, but more than the service will process
+    once unpacked or parsed (pages, rows, chunks; see `kassist.ingestion.limits`)."""
 
 
 class DocumentParseError(IngestionError):

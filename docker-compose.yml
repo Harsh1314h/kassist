@@ -3,13 +3,22 @@
 #
 #   docker compose up -d qdrant postgres     # infra only, run the API with uv
 #   docker compose up -d --build             # everything, API included
+#
+# Network exposure. Every port is published on 127.0.0.1 only, so nothing here is
+# reachable from other machines. The databases and dashboards must stay that way: Qdrant
+# has no authentication by default and the passwords below are development defaults.
+# To show the app to someone else, set KASSIST_BIND=0.0.0.0 for the API and UI only — and
+# note that this is plain HTTP, so API keys cross the network unencrypted. Anything
+# beyond a demo needs a reverse proxy terminating TLS in front (ADR-0011).
 
 name: kassist
 
 services:
   qdrant:
     image: qdrant/qdrant:v1.20.0   # keep in step with qdrant-client in uv.lock
-    ports: ["6333:6333", "6334:6334"]   # REST, gRPC
+    # To require an API key, add `environment: { QDRANT__SERVICE__API_KEY: <key> }` here
+    # and set QDRANT_API_KEY=<key> in .env for the API.
+    ports: ["127.0.0.1:6333:6333", "127.0.0.1:6334:6334"]   # REST, gRPC
     volumes: ["qdrant_data:/qdrant/storage"]
     restart: unless-stopped
     healthcheck:
@@ -22,9 +31,12 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: kassist
-      POSTGRES_PASSWORD: kassist     # local dev only
+      # Development default; override with POSTGRES_PASSWORD in .env (letters and digits
+      # only: it is also embedded in a URL). Postgres reads it when the data volume is
+      # first created — to change it later: `docker compose down -v` (deletes the data).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kassist}
       POSTGRES_DB: kassist
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes: ["pg_data:/var/lib/postgresql/data"]
     restart: unless-stopped
     healthcheck:
@@ -38,12 +50,12 @@ services:
     env_file: .env
     environment:
       QDRANT_URL: http://qdrant:6333
-      POSTGRES_DSN: postgresql://kassist:kassist@postgres:5432/kassist
+      POSTGRES_DSN: postgresql://kassist:${POSTGRES_PASSWORD:-kassist}@postgres:5432/kassist
       OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
       EMBED_CACHE_DIR: /models
       LOG_JSON: "true"
     extra_hosts: ["host.docker.internal:host-gateway"]
-    ports: ["8000:8000"]
+    ports: ["${KASSIST_BIND:-127.0.0.1}:8000:8000"]
     volumes:
       - embed_models:/models          # embedding models survive container rebuilds
       - ./data:/app/data:ro           # sample corpus for `kassist ingest /app/data/samples`
@@ -59,7 +71,7 @@ services:
       KASSIST_EVAL_DIR: /app/eval
     volumes:
       - ./eval:/app/eval:ro          # Quality page reads evaluation reports
-    ports: ["8501:8501"]
+    ports: ["${KASSIST_BIND:-127.0.0.1}:8501:8501"]
     depends_on:
       api: { condition: service_healthy }
     restart: unless-stopped
@@ -72,7 +84,7 @@ services:
       - ./deploy/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prom_data:/prometheus
     extra_hosts: ["host.docker.internal:host-gateway"]
-    ports: ["9090:9090"]
+    ports: ["127.0.0.1:9090:9090"]
     restart: unless-stopped
 
   grafana:
@@ -86,7 +98,7 @@ services:
     volumes:
       - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:3000:3000"]
     depends_on: [prometheus]
     restart: unless-stopped
 

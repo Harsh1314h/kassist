@@ -61,10 +61,17 @@ Every request needs `Authorization: Bearer ksk_…`; the key's groups decide whi
 retrieval can see (`AUTH_MODE=dev` restores header-based groups for local work and is refused
 when `APP_ENV=prod`). Limits: 30 requests/min per key. Design: [ADR-0010](docs/adr/0010-auth-ui-and-deployment.md).
 
-**Production checklist:** `APP_ENV=prod` · `AUTH_MODE=api_key` · real `POSTGRES_DSN` password ·
+**Exposure:** Docker Compose publishes every port on `127.0.0.1` only. `KASSIST_BIND=0.0.0.0`
+opens the API and UI to your network for a demo (plain HTTP — keys travel unencrypted); the
+databases and dashboards stay on localhost. Uploads are bounded in size *and* in what they
+unpack or parse into (zip bombs, page/row/chunk counts). What was hardened, and what is
+still open: [ADR-0011](docs/adr/0011-security-hardening.md).
+
+**Production checklist:** `APP_ENV=prod` (also turns `/docs` off) · `AUTH_MODE=api_key` · real
+`POSTGRES_PASSWORD` / `POSTGRES_DSN` · `QDRANT_API_KEY` set on Qdrant and the API ·
 TLS in front of the API and UI · `LOG_JSON=true` · `LLM_TOKENS_PER_MINUTE` set below the provider
 quota · `kassist retention purge` on a schedule · `GRAFANA_ADMIN_PASSWORD` set and anonymous
-access off · rate limiting at the gateway when running several replicas.
+access off · rate limiting and body-size limits at the gateway when running several replicas.
 
 ## Ingestion — the knowledge repository
 
@@ -153,7 +160,9 @@ threshold calibration are in [ADR-0006](docs/adr/0006-grounding-and-refusal.md).
 ## Guardrails
 
 ```
-question ─▶ injection patterns ─▶ Prompt Guard 2 classifier ─▶ PII redact/block ─┐
+question ─▶ PII detect ─▶ injection patterns ─▶ Prompt Guard 2 (PII-masked text) ─┐
+                                                                                 ▼
+   follow-up ─▶ rewritten question re-checked (history is client-supplied)
                                                                                  ▼
       retrieved chunks ─▶ drop chunks carrying instructions (indirect injection)
                                                                                  ▼
@@ -162,9 +171,11 @@ answer ─▶ system-prompt leak check ─▶ PII redaction ─▶ (optional) st
 
 | Stage | Check | Default |
 |---|---|---|
-| Input | injection patterns + Llama Prompt Guard 2 (Groq, ~130 ms, 0 tokens) | block |
 | Input | email, phone, Aadhaar (Verhoeff), PAN, IFSC | redact before LLM/logs |
 | Input | payment card (Luhn) | block |
+| Input | injection patterns, after Unicode normalisation (zero-width, fullwidth, look-alike letters) | block |
+| Input | Llama Prompt Guard 2 (Groq, ~130 ms, 0 tokens) — sees the question with all PII masked | block |
+| Input | question rewritten from conversation history (forged turns) | block |
 | Context | instructions embedded in documents | drop chunk |
 | Output | system prompt echoed | block |
 | Output | Aadhaar, PAN, card | redact |
@@ -251,6 +262,7 @@ Recorded as ADRs in [`docs/adr/`](docs/adr/):
 8. [Hermetic evaluation, held-out attack set and CI quality gates](docs/adr/0008-evaluation-and-quality-gates.md)
 9. [Observability — metrics, traces, audit log and the feedback loop](docs/adr/0009-observability.md)
 10. [API-key auth, progress streaming, a thin UI and deployment](docs/adr/0010-auth-ui-and-deployment.md)
+11. [Security hardening after an independent review](docs/adr/0011-security-hardening.md)
 
 ## Evaluation results
 

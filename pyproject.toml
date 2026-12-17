@@ -26,6 +26,9 @@ dependencies = [
     "opentelemetry-api>=1.29",
     "opentelemetry-sdk>=1.29",
     "opentelemetry-exporter-otlp-proto-http>=1.29",
+    # Not imported by kassist: openpyxl switches to it when installed, which protects XLSX
+    # parsing against XML entity-expansion attacks (guarded by a test).
+    "defusedxml>=0.7.1",
 ]
 
 [dependency-groups]

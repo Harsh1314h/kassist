@@ -25,6 +25,9 @@ volumes/
 models/
 eval/reports/
 *.log
+# local SQLite files (a dev run outside Docker writes registry.db)
+*.db
+*.db-journal
 
 # editors / os
 .vscode/

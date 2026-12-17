@@ -252,6 +252,13 @@ class AnswerService:
             with tracer().start_as_current_span("rag.condense"):
                 run.standalone = await self._condense(question, history, run)
             run.timings["condense_ms"] = _ms(t0)
+            # History is client-supplied (forged "assistant" turns included) and reaches
+            # the answer prompt only through this rewritten question — check it here.
+            if self._guard is not None:
+                rewritten = self._guard.check_rewritten(run.standalone)
+                run.record(rewritten.findings)
+                if rewritten.blocked is not None:
+                    return run.blocked(RefusalReason.PROMPT_INJECTION, INJECTION_MESSAGE)
 
         # 2. retrieve + rerank
         await run.emit("searching")

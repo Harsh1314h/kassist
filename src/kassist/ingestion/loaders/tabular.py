@@ -11,8 +11,17 @@ import io
 
 import pandas as pd
 
+from kassist.ingestion.errors import FileTooLargeError
+from kassist.ingestion.limits import ParseLimits, check_archive
 from kassist.ingestion.loaders._util import decode, serialise_row
 from kassist.ingestion.models import Block, BlockKind, ParsedDocument, SourceType
+
+
+def _check_rows(rows: int, limits: ParseLimits) -> None:
+    if rows > limits.max_table_rows:
+        raise FileTooLargeError(
+            f"Table has more than {limits.max_table_rows:,} rows; split it into smaller files"
+        )
 
 
 def _frame_to_blocks(frame: pd.DataFrame, sheet: str | None) -> list[Block]:
@@ -29,15 +38,30 @@ def _frame_to_blocks(frame: pd.DataFrame, sheet: str | None) -> list[Block]:
     return blocks
 
 
-def load_csv(data: bytes) -> ParsedDocument:
+def load_csv(data: bytes, limits: ParseLimits) -> ParsedDocument:
+    # Read one row past the limit: enough to know it was exceeded, never the whole file.
     frame = pd.read_csv(
-        io.StringIO(decode(data)), dtype=str, keep_default_na=False, sep=None, engine="python"
+        io.StringIO(decode(data)),
+        dtype=str,
+        keep_default_na=False,
+        sep=None,
+        engine="python",
+        nrows=limits.max_table_rows + 1,
     )
+    _check_rows(len(frame), limits)
     return ParsedDocument(source_type=SourceType.CSV, blocks=_frame_to_blocks(frame, None))
 
 
-def load_xlsx(data: bytes) -> ParsedDocument:
-    sheets = pd.read_excel(io.BytesIO(data), sheet_name=None, dtype=str, engine="openpyxl")
+def load_xlsx(data: bytes, limits: ParseLimits) -> ParsedDocument:
+    check_archive(data, limits, "XLSX")  # an .xlsx is a zip archive: bound it before unpacking
+    sheets = pd.read_excel(
+        io.BytesIO(data),
+        sheet_name=None,
+        dtype=str,
+        engine="openpyxl",
+        nrows=limits.max_table_rows + 1,  # per sheet
+    )
+    _check_rows(sum(len(frame) for frame in sheets.values()), limits)
     blocks: list[Block] = []
     for name, frame in sheets.items():
         blocks.extend(_frame_to_blocks(frame, str(name)))

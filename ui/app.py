@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import streamlit as st
-from client import ApiError, KassistClient, conversation_history
+from client import ApiError, KassistClient, conversation_history, safe_markdown
 
 API_URL = os.environ.get("KASSIST_API_URL", "http://localhost:8000")
 EVAL_DIR = Path(os.environ.get("KASSIST_EVAL_DIR", "eval"))
@@ -55,7 +55,9 @@ def client() -> KassistClient:
 
 
 def init_state() -> None:
-    st.session_state.setdefault("api_key", os.environ.get("KASSIST_API_KEY", ""))
+    # Never pre-filled from the server's environment: a key configured on the UI host
+    # would sign in every visitor as that one identity.
+    st.session_state.setdefault("api_key", "")
     st.session_state.setdefault("messages", [])
     st.session_state.setdefault("rated", {})
     st.session_state.setdefault("me", None)
@@ -110,7 +112,7 @@ def render_answer(msg: dict[str, Any]) -> None:
     elif status == "refused":
         st.info(msg["content"], icon=":material/search_off:")
     else:
-        st.markdown(_CITATION.sub(r"**[\1]**", msg["content"]))
+        st.markdown(_CITATION.sub(r"**[\1]**", safe_markdown(msg["content"])))
     for warning in data.get("warnings", []):
         st.caption(f":orange[:material/warning:] {warning}")
 
@@ -120,8 +122,9 @@ def render_answer(msg: dict[str, Any]) -> None:
             for c in citations:
                 where = " > ".join(c["heading_path"]) or c["title"] or c["source_name"]
                 loc = f" · {c['location']}" if c.get("location") else ""
-                st.markdown(f"**[{c['label']}] {c['source_name']}** — {where}{loc}")
-                st.caption(c["snippet"])
+                # Document names, headings and snippets are document text: same rule.
+                st.markdown(safe_markdown(f"**[{c['label']}] {c['source_name']}** — {where}{loc}"))
+                st.caption(safe_markdown(c["snippet"]))
 
     interaction = data.get("interaction_id")
     if interaction and status == "answered":
