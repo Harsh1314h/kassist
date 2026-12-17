@@ -11,8 +11,8 @@ records: [ADR-0007](docs/adr/0007-guardrails.md) (guardrails),
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Contact the repository owner privately (GitHub →
-*Security → Report a vulnerability* on this repository) with steps to reproduce.
+Please do not open an issue or discussion. Contact the repository owner directly and
+privately, with steps to reproduce.
 
 ## Controls
 
