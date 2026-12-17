@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Enterprise GenAI knowledge assistant: grounded RAG with citations, guardrails, evaluation and observability."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-license = { text = "MIT" }
+license = { text = "Proprietary" }
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",

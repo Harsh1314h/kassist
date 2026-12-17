@@ -14,11 +14,16 @@ exact sentences.
    ```
    LLM_PROVIDER=groq
    GROQ_MODEL=qwen/qwen3.8-27b
+   LLM_FALLBACK_PROVIDERS=groq:openai/gpt-oss-120b
    LLM_TOKENS_PER_MINUTE=7000
    ```
 
-   (`GROQ_API_KEY` must already be set. Groq's free tier allows ~200k tokens/day per model,
-   roughly 80–100 questions.)
+   (`GROQ_API_KEY` must already be set. Each Groq model's free tier allows roughly 80–100
+   questions a day; the second model takes over automatically when the first runs out.)
+
+   Testing the live deployment instead? Skip step 2 and run the same commands with
+   `docker compose -f deploy/docker-compose.prod.yml` (see docs/DEPLOYMENT.md, step 5), and
+   use `https://<your-domain>` instead of localhost.
 
 2. Start everything and load the documents (from PowerShell; in Git Bash prefix each
    `docker compose exec` line with `MSYS_NO_PATHCONV=1`):
@@ -48,7 +53,8 @@ test says otherwise, so earlier questions don't act as context.
 | 1.1 | Paste `ksk_wrong` as the key | "Key rejected." |
 | 1.2 | Paste the **staff** key | "Signed in as Ravi (staff) (user)", "Can read: all-staff, public" |
 | 1.3 | Staff key → **Documents** page | "Document management needs an admin key." |
-| 1.4 | **Admin** key → **Documents** page | Table of 7 documents, all `ready`; the 6 samples have groups `public`, `salary_bands.md` has only `hr` |
+| 1.4 | **Admin** key → **Documents** page | Table of 7 documents, all `indexed`; the 6 samples have groups `public`, `salary_bands.md` has only `hr` |
+| 1.5 | Staff key → **Usage** page | "Usage figures are for administrators." |
 
 ## 2. Grounded answers with citations — *RAG over structured and unstructured documents*
 
@@ -139,10 +145,11 @@ Signed in as **admin**, on **Documents**:
 
 | # | Do | Expected |
 |---|----|----------|
-| 7.1 | Upload any small `.txt` or `.md` file (e.g. a note "The cafeteria opens at 8:30.") with groups `public` | "…: ingested"; it appears in the table as `ready` with a chunk count |
+| 7.1 | Upload any small `.txt` or `.md` file (e.g. a note "The cafeteria opens at 8:30.") with groups `public` | "…: queued"; after a few seconds (**Refresh**) it shows `indexed` with a chunk count and *uploaded by* your name |
 | 7.2 | Upload the **same** file again | Outcome "unchanged" — content hashing skips re-indexing |
 | 7.3 | On **Ask**: When does the cafeteria open? | 8:30, cited to your file |
-| 7.4 | Delete that document (tick the confirmation) | It disappears; asking 7.3 again is now **refused** |
+| 7.4 | **Re-index a document** → choose your file → Re-index | "queued for indexing"; back to `indexed` after a refresh |
+| 7.5 | Delete that document (tick the confirmation) | It disappears; asking 7.3 again is now **refused** |
 
 ## 8. Feedback, quality and observability — *evaluation and monitoring*
 
@@ -154,10 +161,22 @@ Signed in as **admin**, on **Documents**:
 | 8.4 | Optional: `docker compose --profile observability up -d`, then Grafana at <http://localhost:3000> | The kassist dashboard shows requests, latency, statuses, tokens and cost |
 | 8.5 | <http://localhost:8000/metrics> | Prometheus metrics, e.g. `kassist_answers_total{status="answered"}` |
 
-## 9. Automated checks (no LLM tokens needed)
+## 9. Administration and resilience
+
+| # | Do | Expected |
+|---|----|----------|
+| 9.1 | Admin → **Usage** | Questions per day (stacked by outcome), people, share answered, 👍 share, response time, most-cited documents, why questions went unanswered |
+| 9.2 | `docker compose exec api kassist keys list` | Each key with state, expiry date (90 days) and last use |
+| 9.3 | `docker compose exec api kassist keys rotate <staff-key-id>` | Prints a new key; the old staff key is now "Key rejected." (within 30 s) |
+| 9.4 | `docker compose stop worker`, upload a file, `docker compose restart api`, `docker compose start worker` | The file stays `queued` while the worker is down and becomes `indexed` after it starts — nothing is lost |
+| 9.5 | *Company sign-in configured (DEPLOYMENT.md step 7):* open the site in a private window → **Sign in with your company account** | After the Microsoft/Google login: "Signed in as <your name>"; groups are the defaults (`all-staff`, `public`). An account from another domain gets "This account may not use kassist." |
+| 9.6 | *Production:* `dc exec backup backup.sh`, delete a document, `dc stop api worker`, `dc exec backup restore.sh /backups/<timestamp>`, `dc start api worker` | The document is back and answerable (RUNBOOK.md) |
+| 9.7 | *Private mode:* `LLM_PRIVATE_MODE=true` in the env file, redeploy, ask 2.4 | Same answer from the local model (sidebar shows the Ollama model), 20–60 s |
+
+## 10. Automated checks (no LLM tokens needed)
 
 ```
-uv run pytest                                   # 247 unit tests
+uv run pytest                                   # 320+ unit tests
 uv run kassist eval run --suites retrieval,guardrails
 ```
 
@@ -184,4 +203,7 @@ docker compose down                                 # add -v to also wipe indexe
 | Enterprise access control | 1.x, 6.x |
 | API / lightweight app | the UI, Swagger, 8.5 |
 | Automated evaluation | 8.2, 9 |
-| Observability and feedback | 8.1, 8.3–8.5 |
+| Observability and feedback | 8.1, 8.3–8.5, 9.1 |
+| Company sign-in, key lifecycle | 9.2, 9.3, 9.5 |
+| Durability and recovery | 9.4, 9.6 |
+| Data stays on the server (private mode) | 9.7 |

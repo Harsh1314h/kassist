@@ -21,9 +21,11 @@ echo "deploying ${KASSIST_VERSION}"
 "${COMPOSE[@]}" up -d ollama-pull
 
 DOMAIN=$(grep -E '^KASSIST_DOMAIN=' deploy/.env | cut -d= -f2 | cut -d' ' -f1)
-for i in $(seq 1 30); do
-  if curl -fsS "https://${DOMAIN}/health/live" >/dev/null 2>&1; then
-    echo "OK: https://${DOMAIN} is up (${KASSIST_VERSION})"
+URL="https://${DOMAIN}"
+case "$DOMAIN" in :*) URL="http://localhost${DOMAIN}" ;; esac   # behind Tailscale Funnel
+for _ in $(seq 1 30); do
+  if curl -fsS "${URL}/health/live" >/dev/null 2>&1; then
+    echo "OK: ${URL} is up (${KASSIST_VERSION})"
     exit 0
   fi
   sleep 5

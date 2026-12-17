@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install fmt lint type test check up down api llm-check
+.PHONY: help install fmt lint type test check up down api worker migrate llm-check
 
 help:  ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -32,6 +32,12 @@ down:  ## stop the stack
 
 api:  ## run the API with hot reload
 	uv run uvicorn kassist.api.main:app_factory --factory --reload
+
+worker:  ## process queued uploads
+	uv run kassist worker
+
+migrate:  ## apply database migrations
+	uv run kassist db upgrade
 
 llm-check:  ## one round-trip through the configured LLM
 	uv run kassist llm-check

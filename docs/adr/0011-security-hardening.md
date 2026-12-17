@@ -108,19 +108,20 @@ need a click). The environment pre-fill is removed.
   the service.
 * A fresh `docker compose up` exposes nothing to the network.
 
-## Still open (not done here, in priority order)
+## Still open at the time — and how each was resolved
 
-1. **Durable ingestion.** Processing runs in the API process and uploaded bytes are not
-   stored: a restart loses queued work and leaves documents in `processing`. Needs a job
-   table or queue plus a worker process — which also gives the parse timeout.
-2. **TLS and a reverse proxy** for anything beyond localhost; `/metrics` and `/health/ready`
-   are unauthenticated and rely on the network boundary.
-3. **Database migrations** (Alembic) — tables are still created at startup.
-4. **Supply chain in CI:** dependency audit, secret scanning, image scanning, actions pinned
-   to commit hashes, Dependabot.
-5. **Audit identity and key lifecycle:** the audit log records groups, not which key asked;
-   keys have no expiry.
-6. **Prompt v1 vs v2 comparison** (ADR-0008) — blocked on the provider's daily quota.
+1. **Durable ingestion** — resolved in ADR-0012 (stored originals, queue in Postgres,
+   separate worker, parse sandbox with a time limit).
+2. **TLS and a reverse proxy** — resolved in ADR-0015 (Caddy, automatic HTTPS; `/metrics`
+   and `/health/ready` are not routed from outside).
+3. **Database migrations** — resolved in ADR-0012 (Alembic).
+4. **Supply chain in CI** — resolved: dependency audit (pip-audit), secret scanning over
+   the whole history (gitleaks), image scanning (Trivy), actions pinned to commit hashes,
+   Dependabot.
+5. **Audit identity and key lifecycle** — resolved: the audit log records who asked;
+   keys expire (90 days by default), can be rotated, and show when they were last used.
+6. **Prompt v1 vs v2 comparison** (ADR-0008) — still open; needs a full answers
+   evaluation run against the free daily quota.
 
 ## Alternatives considered
 

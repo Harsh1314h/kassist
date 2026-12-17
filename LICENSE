@@ -1,0 +1,8 @@
+Copyright (c) 2026 Harsh1314h. All rights reserved.
+
+This software and its documentation are proprietary. No license to use, copy, modify,
+distribute or sublicense them is granted except by prior written permission of the
+copyright holder.
+
+Third-party components used by this software remain under their own licenses (see
+uv.lock and ui/requirements.txt for the full list of dependencies).

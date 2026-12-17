@@ -1,51 +1,103 @@
-# kassist — Enterprise GenAI Knowledge Assistant
+# kassist — Enterprise Knowledge Assistant
 
-A production-shaped **Retrieval-Augmented Generation** service: ingests structured and
-unstructured documents, answers questions **grounded in citations**, refuses when the
-knowledge base has no answer, and is **evaluated in CI**, **guard-railed** and **observable**.
+**Ask questions in plain language and get answers from your company's own documents — each
+with the exact source it came from.** When the documents don't contain the answer, kassist
+says so instead of guessing. Built for internal use: company sign-in, document-level
+access control, guardrails against manipulation and data leaks, an audit trail, and
+quality measured automatically on every change.
 
-> Status: **Phase 0 — foundations** ✅  ·  **Phase 1 — ingestion** ✅  ·  **Phase 2 — RAG** ✅  ·  **Phase 3 — guardrails** ✅  ·  **Phase 4 — evaluation** ✅  ·  **Phase 5 — observability** ✅  ·  **Phase 6 — app & auth** ✅
+![An answer with its verified source](docs/images/ask.jpg)
+
+| For managers | For engineers |
+|---|---|
+| [One-page brief](docs/MANAGER_BRIEF.md) · [Security](SECURITY.md) · [Try it yourself](docs/TESTING.md) | [Deploy (free)](docs/DEPLOYMENT.md) · [Runbook](docs/RUNBOOK.md) · [Design decisions](#design-decisions) |
+
+## What it does
+
+* **Answers with citations** from PDF, Word, Excel, CSV, HTML, Markdown and text files —
+  page numbers, section headings and spreadsheet rows are kept so every claim points at
+  its source. Citations are verified before an answer is shown; unsupported answers are
+  refused.
+* **Respects who may read what.** Each document is readable only by the groups chosen on
+  upload (salary bands → HR only); retrieval filters inside the search, so other documents
+  effectively don't exist for that person.
+* **Company sign-in** with Microsoft Entra ID or Google Workspace; API keys (expiring,
+  rotatable) for scripts and integrations.
+* **Guardrails:** prompt-injection detection (patterns + ML classifier), personal data
+  redacted before it reaches a model or a log, card numbers refused, poisoned documents
+  neutralised.
+* **Admin tools:** document management with background indexing, a usage dashboard, an
+  audit log of every answer, feedback (👍/👎) that feeds the evaluation set.
+* **Runs for free:** a free Oracle Cloud server, Groq's free tier with automatic fallback
+  to a local model when the quota runs out, and a **private mode** in which nothing leaves
+  the server.
+
+![Usage dashboard](docs/images/usage.jpg)
+
+## Quality, measured
+
+Evaluated automatically in CI on a hand-written set of 73 questions over six documents in
+six formats (details and caveats below):
+
+| Finds the right source first | Correct outcome (answer or refuse) | Citations accurate | Faithful to sources | Attacks handled |
+|---|---|---|---|---|
+| 98.2 % | 98.6 % | 100 % | 100 % | 8/8 dev · 75 % unseen |
+
+A change that lowers retrieval quality or guardrail detection fails the build.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    U([Employee]) -->|HTTPS| C[Caddy<br/>TLS, headers]
+    C --> UI[Web UI<br/>Streamlit]
+    C -->|/v1| API[API<br/>FastAPI]
+    UI --> API
+    IdP[(Microsoft / Google<br/>sign-in)] -. OIDC .- UI
+    API --> G{{Guardrails}}
+    G --> R[Hybrid search<br/>+ rerank, ACL-filtered]
+    R --> Q[(Qdrant<br/>vectors)]
+    R --> LLM[LLM chain<br/>Groq → Groq → local Ollama]
+    LLM --> V{{Citation check}}
+    API --> P[(Postgres<br/>registry, users, audit,<br/>job queue)]
+    W[Worker<br/>parse → chunk → embed] --> Q
+    W --> P
+    API -->|uploads| F[(Originals)]
+    F --> W
+    B[Nightly backup] -.-> P & Q & F
 ```
-  Files ──▶ Parser ──▶ Chunker ──▶ Embedder ──▶ Qdrant (dense + sparse)    Postgres (registry, jobs, feedback)
 
-  User ─▶ UI ─▶ FastAPI ─▶ Input guardrails ─▶ Query rewrite ─▶ Hybrid retrieve ─▶ RRF ─▶ Rerank
-                    ▲                                                                        │
-                    └── SSE ◀── Output guardrails + citation verifier ◀── LLM ◀── Context packer
-
-  Cross-cutting: structlog · OpenTelemetry · Langfuse · Prometheus      Offline: eval harness ─▶ CI gate
+```
+question ─▶ input guardrails ─▶ condense follow-up ─▶ dense ∥ BM25 search (ACL-filtered) ─▶ RRF
+  ─▶ cross-encoder rerank ─▶ relevance gate (refuse, 0 tokens) ─▶ grounded prompt ─▶ LLM
+  ─▶ verify citations (retry once / refuse) ─▶ output guardrails ─▶ answer + sources
 ```
 
-## Quick start
+## Try it locally (5 minutes)
 
-Prerequisites: Python 3.12 via [uv](https://docs.astral.sh/uv/), Docker Desktop,
-and [Ollama](https://ollama.com/download) for free local inference.
+Prerequisites: [uv](https://docs.astral.sh/uv/), Docker Desktop, and a free
+[Groq key](https://console.groq.com/keys) (or [Ollama](https://ollama.com/download) for a
+fully local model).
 
 ```bash
-cp .env.example .env            # then edit if you want Groq / Gemini
-uv sync                         # creates .venv with all dependencies
-ollama pull qwen2.5:3b          # ~2 GB, fits a 4 GB GPU
-docker compose up -d qdrant postgres
-uv run kassist llm-check "Say hello in five words."
-uv run kassist ingest data/samples   # index the demo corpus (downloads ~90 MB of models once)
-uv run uvicorn kassist.api.main:app_factory --factory --reload
-```
-
-Open <http://localhost:8000/docs> for the interactive API.
-
-## Run the whole thing
-
-```bash
-cp .env.example .env                 # set LLM_PROVIDER/GROQ_API_KEY (or use Ollama)
-docker compose up -d --build         # qdrant, postgres, api :8000, ui :8501
-docker compose exec api kassist ingest /app/data/samples   # or upload in the UI (admin)
+cp .env.example .env                 # set LLM_PROVIDER=groq and GROQ_API_KEY (see comments)
+docker compose up -d --build         # qdrant, postgres, api :8000, worker, ui :8501
+docker compose exec api kassist ingest /app/data/samples      # fictional demo company
+docker compose exec api kassist ingest /app/data/acl-demo --acl hr
 docker compose exec api kassist keys create --name "Admin" --admin
-docker compose exec api kassist keys create --name "Asha" --groups hr,all-staff
+docker compose exec api kassist keys create --name "Ravi (staff)" --groups all-staff
 ```
 
-Open <http://localhost:8501>, paste a key, ask a question. API docs: <http://localhost:8000/docs>.
+Open <http://localhost:8501>, paste a key, ask *"When is business class allowed?"*. The
+full guided test (with expected answers): [docs/TESTING.md](docs/TESTING.md).
+
+**Deploy it on the internet for free** — HTTPS, sign-in, backups:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## API
+
+Every request needs `Authorization: Bearer <key or session>`. Interactive docs at
+`/docs` outside production.
 
 | Endpoint | Who | Purpose |
 |---|---|---|
@@ -53,25 +105,13 @@ Open <http://localhost:8501>, paste a key, ask a question. API docs: <http://loc
 | `POST /v1/chat/stream` | user | same, as server-sent events: `stage`… then `answer` |
 | `POST /v1/search` | user | retrieval only (ranked chunks) |
 | `POST /v1/feedback` | user | thumbs up/down on an answer |
-| `GET /v1/me` | user | who am I, which groups |
-| `/v1/documents` | admin | upload / list / delete |
-| `/health/*`, `/metrics` | ops | probes, Prometheus |
+| `GET /v1/me` | user | who am I, which groups, when my key expires |
+| `/v1/documents` | admin | upload / list / re-index / delete |
+| `GET /v1/admin/usage` | admin | questions, people, outcomes, feedback, top documents |
+| `POST /v1/auth/session` | UI only | exchange a verified company identity for a session |
+| `/health/live` | public | liveness (`/health/ready` and `/metrics` stay internal) |
 
-Every request needs `Authorization: Bearer ksk_…`; the key's groups decide which documents
-retrieval can see (`AUTH_MODE=dev` restores header-based groups for local work and is refused
-when `APP_ENV=prod`). Limits: 30 requests/min per key. Design: [ADR-0010](docs/adr/0010-auth-ui-and-deployment.md).
-
-**Exposure:** Docker Compose publishes every port on `127.0.0.1` only. `KASSIST_BIND=0.0.0.0`
-opens the API and UI to your network for a demo (plain HTTP — keys travel unencrypted); the
-databases and dashboards stay on localhost. Uploads are bounded in size *and* in what they
-unpack or parse into (zip bombs, page/row/chunk counts). What was hardened, and what is
-still open: [ADR-0011](docs/adr/0011-security-hardening.md).
-
-**Production checklist:** `APP_ENV=prod` (also turns `/docs` off) · `AUTH_MODE=api_key` · real
-`POSTGRES_PASSWORD` / `POSTGRES_DSN` · `QDRANT_API_KEY` set on Qdrant and the API ·
-TLS in front of the API and UI · `LOG_JSON=true` · `LLM_TOKENS_PER_MINUTE` set below the provider
-quota · `kassist retention purge` on a schedule · `GRAFANA_ADMIN_PASSWORD` set and anonymous
-access off · rate limiting and body-size limits at the gateway when running several replicas.
+Limits: 30 requests/minute per identity, shared by all API replicas.
 
 ## Ingestion — the knowledge repository
 
@@ -90,28 +130,22 @@ bytes ─▶ loader ─▶ ParsedDocument(blocks with page / heading path / row)
 
 * **Incremental**: identical re-uploads are skipped by SHA-256; changed files are re-indexed
   in place (deterministic chunk ids) and stale chunks removed — no duplicates, no downtime.
-* **Access control ready**: every chunk carries `acl_groups`; Phase 2 filters retrieval by them.
-* **Async API**: `POST /v1/documents` returns `202` + a status URL; work runs in the background.
+* **Access control**: every chunk carries `acl_groups`; retrieval filters by them inside the vector search.
+* **Durable queue**: `POST /v1/documents` stores the original and returns `202` + a status URL; the
+  worker indexes it, a restart loses nothing, and `POST /v1/documents/{id}/reindex` re-processes a
+  stored original ([ADR-0012](docs/adr/0012-durable-ingestion-and-migrations.md)).
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /v1/documents` | upload (multipart `file`, optional `acl_groups=hr,managers`) |
 | `GET /v1/documents?status=indexed` | list / filter / paginate |
 | `GET /v1/documents/{id}` | status, chunk count, error, hash |
-| `DELETE /v1/documents/{id}` | remove from registry and index |
+| `POST /v1/documents/{id}/reindex` | re-process the stored original |
+| `DELETE /v1/documents/{id}` | remove from registry, index and storage |
 
 Demo corpus: [`data/samples/`](data/samples/) — a fictional company's handbook (MD), security
 policy (HTML), travel policy (PDF), onboarding guide (DOCX), product catalogue (CSV) and
 offices/holidays (XLSX). Binary files are regenerated by `scripts/build_sample_corpus.py`.
-
-Developer commands (`make help` on Linux/macOS/Git Bash):
-
-| Task | Command |
-|---|---|
-| Lint + format check | `uv run ruff check . && uv run ruff format --check .` |
-| Type check | `uv run mypy` |
-| Unit tests + coverage | `uv run pytest --cov` |
-| Effective config (secrets masked) | `uv run kassist config` |
 
 ## Asking questions — the RAG pipeline
 
@@ -129,7 +163,8 @@ question (+history) ─▶ condense follow-up            [LLM, only if history]
 ```
 
 ```bash
-curl -s localhost:8000/v1/chat -H "Content-Type: application/json"   -d '{"question": "What is the hotel limit per night in Bengaluru?"}'
+curl -s https://<your-domain>/v1/chat -H "Authorization: Bearer ksk_..." \
+  -H "Content-Type: application/json" -d '{"question": "What is the hotel limit per night in Bengaluru?"}'
 ```
 
 ```jsonc
@@ -150,8 +185,6 @@ _(illustrative shape; see `/docs` for the schema)_
 |---|---|
 | `POST /v1/chat` | grounded answer; body `{question, history?, document_ids?}` |
 | `POST /v1/search` | retrieval only (no LLM) — ranked chunks with fused and rerank scores |
-
-Access: `X-User-Groups: hr,managers` header (development stand-in for auth; `public` implied).
 
 Refusal reasons: `no_relevant_documents` (relevance gate, no LLM call), `model_declined`
 (model answered `NO_ANSWER`), `ungrounded` (no valid citation after retry). Design and the
@@ -206,47 +239,58 @@ thumbs-down leads straight to the trace, the logs and the audit row. Privacy def
 or answer text in spans, PII redacted in the audit log and feedback, cost `null` (not 0) for
 unpriced models. Design and live verification: [ADR-0009](docs/adr/0009-observability.md).
 
-## Cost strategy — how this runs for $0
+## Cost — how this runs for $0
 
-Only **generation** and **LLM-as-judge evaluation** use an LLM. Parsing, embeddings,
-vector search, reranking and PII detection all run locally.
+Only **answer generation** (and the optional LLM judge) uses a hosted model. Parsing,
+embeddings, vector search, reranking and PII detection all run on the server.
 
-| Mode | `LLM_PROVIDER` | Cost | Use for |
+| Mode | Setting | Cost | Use for |
 |---|---|---|---|
-| Local | `ollama` | free, unlimited | day-to-day development |
-| Hosted free tier | `groq` / `gemini` | free, rate-limited | demos, faster/larger models |
-| Paid | `anthropic` | per token | final evaluation runs, production |
+| Free hosted chain (default in production) | `LLM_PROVIDER=groq`, `LLM_FALLBACK_PROVIDERS=groq:openai/gpt-oss-120b,ollama` | free | answers in ~1–2 s while the daily quota lasts, then the local model |
+| Private | `LLM_PRIVATE_MODE=true` | free | confidential documents: nothing leaves the server; 20–60 s per answer on CPU |
+| Paid | `LLM_PROVIDER=anthropic` (or any provider) | per token | volume and speed beyond the free tier |
 
-Free-tier rate limits are absorbed by the LLM layer, not by callers:
+* Each Groq model has its own daily quota, so two models double the free capacity.
+* A provider out of daily quota is skipped immediately (no waiting on a `Retry-After` of
+  hours) until its quota resets; transient errors are retried with backoff.
+* Identical prompts are served from a cache; questions the documents don't cover are
+  refused before any model is called.
 
-* **Retry with exponential backoff + jitter**, honouring `Retry-After` on HTTP 429.
-* **Fallback chain** — e.g. `LLM_PROVIDER=groq`, `LLM_FALLBACK_PROVIDERS=gemini,ollama`.
-* **Response cache** — identical prompts never cost twice (big win for eval runs).
-
-Scaling levers (planned): semantic cache, small/large model routing, reranker-driven
-context trimming, provider prompt caching, batch APIs for offline jobs, per-tenant
-budgets, and self-hosted vLLM past the volume break-even point.
+Design: [ADR-0013](docs/adr/0013-free-model-chain-and-private-mode.md).
 
 ## Project layout
 
 ```
 src/kassist/
-  api/          FastAPI app, routers, middleware
-  core/         typed settings, structured logging
-  generation/   llm/ (provider stack), prompts/ (versioned TOML), context, citations, answer
-  retrieval/    hybrid retriever, cross-encoder reranker
-  container.py  composition root shared by API and CLI
-  ingestion/    loaders/, chunking, service (submit → process)
-  knowledge/    embeddings, Qdrant chunk store, Postgres document registry
-  guardrails/   PII, injection detection, policy.toml, input/context/output guards
-  evaluation/   dataset, metrics, LLM judge, runner, reports, gates, hermetic harness
-  observability/ Prometheus metrics, OpenTelemetry tracing, pricing, audit log + feedback
-  auth/         API keys, principals, roles, rate limiting, keys/retention CLI
-ui/             Streamlit app (thin HTTP client) + its own Dockerfile
-deploy/observability/  Prometheus config, Grafana provisioning + dashboard (generated)
-docs/adr/       architecture decision records
-tests/          unit/ and integration/
+  api/           FastAPI app: chat, documents, auth (sessions), admin (usage), health
+  auth/          API keys, SSO users + session tokens, roles, shared rate limiting, admin CLI
+  core/          typed settings, structured logging
+  db/            Alembic migrations (schema for every store)
+  generation/    llm/ (provider chain, retries, failover, cache), prompts/, context, citations, answer
+  retrieval/     hybrid retriever, cross-encoder reranker
+  ingestion/     loaders/, chunking, blob store, parse sandbox, service, worker
+  knowledge/     embeddings, Qdrant chunk store, Postgres document registry (job queue)
+  guardrails/    PII, injection detection, policy.toml, input/context/output guards
+  evaluation/    dataset, metrics, LLM judge, runner, reports, gates, hermetic harness
+  observability/ Prometheus metrics, OpenTelemetry tracing, pricing, audit log, usage, feedback
+  container.py   composition root shared by API, worker and CLI
+ui/              Streamlit app (thin HTTP client, company sign-in) + Dockerfile
+deploy/          production compose, Caddy, backups, secrets generator, deploy script, Oracle setup
+docs/            deployment, runbook, testing, manager brief, ADRs
+tests/           unit/ (320+) and integration/
 ```
+
+## Developer commands
+
+| Task | Command |
+|---|---|
+| Lint + format check | `uv run ruff check . && uv run ruff format --check .` |
+| Type check (strict) | `uv run mypy` |
+| Unit tests + coverage | `uv run pytest --cov` |
+| Retrieval + guardrail evaluation (CI gate) | `uv run kassist eval run --suites retrieval,guardrails` |
+| Database migrations | `uv run kassist db upgrade` |
+| Ingestion worker | `uv run kassist worker` |
+| Effective config (secrets masked) | `uv run kassist config` |
 
 ## Design decisions
 
@@ -263,6 +307,10 @@ Recorded as ADRs in [`docs/adr/`](docs/adr/):
 9. [Observability — metrics, traces, audit log and the feedback loop](docs/adr/0009-observability.md)
 10. [API-key auth, progress streaming, a thin UI and deployment](docs/adr/0010-auth-ui-and-deployment.md)
 11. [Security hardening after an independent review](docs/adr/0011-security-hardening.md)
+12. [Durable ingestion queue, parse sandbox and schema migrations](docs/adr/0012-durable-ingestion-and-migrations.md)
+13. [A free model chain that degrades instead of failing, and a private mode](docs/adr/0013-free-model-chain-and-private-mode.md)
+14. [Company sign-in (OpenID Connect) with access managed in kassist](docs/adr/0014-company-sign-in.md)
+15. [Free production deployment on one Oracle Cloud server](docs/adr/0015-free-production-deployment.md)
 
 ## Evaluation results
 
