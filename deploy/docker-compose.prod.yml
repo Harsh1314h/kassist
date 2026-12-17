@@ -1,0 +1,225 @@
+# kassist production stack — one server (Oracle Cloud Always Free ARM, or any Linux box).
+#
+#   cp deploy/.env.prod.example deploy/.env && ./deploy/generate-secrets.sh   # once
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+#
+# Only Caddy publishes ports (80/443). Everything else talks on private networks:
+# the databases are not even attached to the network Caddy is on.
+# Step by step, including the Oracle Cloud specifics: docs/DEPLOYMENT.md.
+
+name: kassist
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: *logging
+
+x-app: &app
+  <<: *hardened
+  build: { context: .., dockerfile: Dockerfile }
+  image: kassist-api:${KASSIST_VERSION:-latest}
+  env_file: .env
+  environment: &app-env
+    APP_ENV: prod
+    LOG_JSON: "true"
+    AUTH_MODE: api_key
+    QDRANT_URL: http://qdrant:6333
+    POSTGRES_DSN: postgresql://kassist:${POSTGRES_PASSWORD:?run deploy/generate-secrets.sh}@postgres:5432/kassist
+    OLLAMA_BASE_URL: http://ollama:11434/v1
+    INGEST_WORKER_IN_API: "false"
+  read_only: true
+  tmpfs: ["/tmp", "/home/app:uid=1000,gid=1000,mode=0700"]
+  cap_drop: [ALL]
+  volumes:
+    - embed_models:/models
+    - uploads:/var/lib/kassist/uploads
+  depends_on:
+    postgres: { condition: service_healthy }
+    qdrant: { condition: service_healthy }
+  networks: [backend]
+
+services:
+  caddy:
+    <<: *hardened
+    image: caddy:2.11.9-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      KASSIST_DOMAIN: ${KASSIST_DOMAIN:?set KASSIST_DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    depends_on: [api, ui]
+    networks: [frontend]
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  ui:
+    <<: *hardened
+    build: { context: ../ui }
+    image: kassist-ui:${KASSIST_VERSION:-latest}
+    environment:
+      KASSIST_API_URL: http://api:8000
+      KASSIST_EVAL_DIR: /app/eval
+      KASSIST_UI_SERVICE_TOKEN: ${AUTH_UI_SERVICE_TOKEN:-}
+    volumes:
+      - ../eval:/app/eval:ro
+      # Identity provider settings for company sign-in (optional; see secrets.toml.example).
+      - ./ui-secrets:/app/.streamlit:ro
+    read_only: true
+    tmpfs: ["/tmp", "/home/app:uid=1000,gid=1000,mode=0700"]
+    cap_drop: [ALL]
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [frontend, backend]
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  api:
+    <<: *app
+    networks: [frontend, backend]
+    deploy: { resources: { limits: { memory: 2g } } }
+
+  worker:
+    <<: *app
+    command: ["kassist", "worker"]
+    environment:
+      <<: *app-env
+      INGEST_WORKER_METRICS_PORT: "9101"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9101/metrics')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy: { resources: { limits: { memory: 2g } } }
+
+  postgres:
+    <<: *hardened
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kassist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/generate-secrets.sh}
+      POSTGRES_DB: kassist
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kassist -d kassist"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [backend]
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  qdrant:
+    <<: *hardened
+    image: qdrant/qdrant:v1.20.0
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?run deploy/generate-secrets.sh}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes: ["qdrant_data:/qdrant/storage", "qdrant_snapshots:/qdrant/snapshots"]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [backend]
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  # Local model: the fallback when the free hosted quota runs out, and the only model in
+  # private mode. Kept loaded in memory (OLLAMA_KEEP_ALIVE=-1) for fast answers.
+  ollama:
+    <<: *hardened
+    image: ollama/ollama:0.40.23
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes: ["ollama_models:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+    deploy: { resources: { limits: { memory: 5g } } }
+
+  # One-shot: downloads the local model (once; cached in the ollama_models volume).
+  ollama-pull:
+    image: ollama/ollama:0.40.23
+    environment: { OLLAMA_HOST: "http://ollama:11434" }
+    entrypoint: ["/bin/sh", "-c", "ollama pull \"$${OLLAMA_MODEL:-qwen2.5:3b}\""]
+    env_file: .env
+    depends_on:
+      ollama: { condition: service_healthy }
+    restart: "no"
+    networks: [backend]
+
+  # Nightly backups of Postgres, the Qdrant index and uploaded originals (deploy/backup).
+  backup:
+    <<: *hardened
+    build: { context: ./backup }
+    image: kassist-backup:${KASSIST_VERSION:-latest}
+    env_file: .env
+    environment:
+      PGHOST: postgres
+      PGUSER: kassist
+      PGDATABASE: kassist
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run deploy/generate-secrets.sh}
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - backups:/backups
+      - uploads:/var/lib/kassist/uploads  # read-write only so restore.sh can put files back
+    depends_on:
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_healthy }
+    networks: [backend]
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  # ---- monitoring (opt-in): --profile monitoring. Reach Grafana through an SSH tunnel:
+  #      ssh -L 3000:localhost:3000 ubuntu@<server>   then open http://localhost:3000
+  prometheus:
+    <<: *hardened
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    volumes:
+      - ./prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
+      - prom_data:/prometheus
+    networks: [backend]
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  grafana:
+    <<: *hardened
+    image: grafana/grafana:12.2.0
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run deploy/generate-secrets.sh}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/kassist.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    networks: [backend]
+    deploy: { resources: { limits: { memory: 512m } } }
+
+networks:
+  frontend: {}
+  backend: {}
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pg_data:
+  qdrant_data:
+  qdrant_snapshots:
+  ollama_models:
+  embed_models:
+  uploads:
+  backups:
+  prom_data:

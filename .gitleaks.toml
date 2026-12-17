@@ -1,0 +1,9 @@
+# gitleaks configuration: the default rules, plus the fake keys the test-suite uses on
+# purpose (to prove secrets never reach logs or dumps).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "deliberately fake test credentials"
+paths = ['''tests/.*''']
+regexes = ['''gsk_(test|very_secret)''', '''sk-ant-(test|super-secret)''']

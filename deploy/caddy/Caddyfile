@@ -1,0 +1,40 @@
+# kassist behind Caddy: automatic HTTPS (Let's Encrypt), security headers, and only the
+# public surface routed. /metrics, /health/ready and the databases are never exposed.
+{
+	email {$ACME_EMAIL}
+}
+
+{$KASSIST_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https:"
+		-Server
+	}
+
+	# The API, for scripts and integrations with an API key. Interactive docs are off
+	# in production (APP_ENV=prod); metrics and readiness stay internal.
+	@api path /v1/* /health/live
+	handle @api {
+		reverse_proxy api:8000
+	}
+	@internal path /metrics /health/ready /docs /redoc /openapi.json
+	handle @internal {
+		respond 404
+	}
+
+	# Everything else is the web UI (Streamlit, including its websocket).
+	handle {
+		reverse_proxy ui:8501
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

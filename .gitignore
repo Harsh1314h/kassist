@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # python
 __pycache__/
@@ -40,3 +41,6 @@ var/
 
 # Streamlit secrets (identity provider client secret)
 ui/.streamlit/secrets.toml
+
+# production secrets
+deploy/ui-secrets/secrets.toml

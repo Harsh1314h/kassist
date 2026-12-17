@@ -12,3 +12,5 @@ scrape_configs:
         labels: { deployment: compose }
       - targets: ["host.docker.internal:8000"]
         labels: { deployment: host }
+      - targets: ["worker:9101"]
+        labels: { deployment: compose, component: worker }

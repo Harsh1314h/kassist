@@ -8,6 +8,7 @@ with fakes.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 
 from qdrant_client import AsyncQdrantClient
@@ -127,6 +128,10 @@ def build_services(
     (in-memory Qdrant, throwaway SQLite) with otherwise production wiring."""
     emb, ing, ret = settings.embeddings, settings.ingestion, settings.retrieval
     qdrant_key = settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else None
+    if qdrant_key and settings.qdrant_url.startswith("http://"):
+        # Expected inside the Compose network: Qdrant is reachable only on the private
+        # backend network, where the key guards against other containers, not snoopers.
+        warnings.filterwarnings("ignore", message="Api key is used with an insecure connection")
     store = QdrantChunkStore(
         qdrant_client or AsyncQdrantClient(url=settings.qdrant_url, api_key=qdrant_key, timeout=30),
         settings.qdrant_collection,

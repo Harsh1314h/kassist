@@ -123,6 +123,20 @@ def create_app(
             body, content_type = metrics.render()
             return Response(content=body, media_type=content_type)
 
+    @app.exception_handler(Exception)
+    async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
+        # JSON like every other error (not a bare text 500), with the request id so a
+        # user's report leads straight to the log line; the traceback stays in the logs.
+        log.exception("app.unhandled", error=type(exc).__name__)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": "internal_error",
+                "detail": "Something went wrong on our side. Please try again.",
+                "request_id": getattr(request.state, "request_id", None),
+            },
+        )
+
     @app.exception_handler(LLMError)
     async def _llm_error(_: Request, exc: LLMError) -> JSONResponse:
         # Don't leak provider error bodies to clients; they are in the logs.

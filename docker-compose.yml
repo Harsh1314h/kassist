@@ -54,11 +54,34 @@ services:
       OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
       EMBED_CACHE_DIR: /models
       LOG_JSON: "true"
+      INGEST_WORKER_IN_API: "false"   # the worker service below processes uploads
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["${KASSIST_BIND:-127.0.0.1}:8000:8000"]
     volumes:
       - embed_models:/models          # embedding models survive container rebuilds
+      - uploads:/var/lib/kassist/uploads
       - ./data:/app/data:ro           # sample corpus for `kassist ingest /app/data/samples`
+    depends_on:
+      qdrant: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  # Parses and indexes uploaded documents from the durable queue (ADR-0012).
+  worker:
+    build: .
+    command: ["kassist", "worker"]
+    env_file: .env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      POSTGRES_DSN: postgresql://kassist:${POSTGRES_PASSWORD:-kassist}@postgres:5432/kassist
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+      EMBED_CACHE_DIR: /models
+      LOG_JSON: "true"
+      INGEST_WORKER_METRICS_PORT: "9101"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - embed_models:/models
+      - uploads:/var/lib/kassist/uploads
     depends_on:
       qdrant: { condition: service_healthy }
       postgres: { condition: service_healthy }
@@ -69,6 +92,7 @@ services:
     environment:
       KASSIST_API_URL: http://api:8000
       KASSIST_EVAL_DIR: /app/eval
+      KASSIST_UI_SERVICE_TOKEN: ${AUTH_UI_SERVICE_TOKEN:-}   # company sign-in (optional)
     volumes:
       - ./eval:/app/eval:ro          # Quality page reads evaluation reports
     ports: ["${KASSIST_BIND:-127.0.0.1}:8501:8501"]
@@ -103,6 +127,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  uploads:
   prom_data:
   qdrant_data:
   pg_data:

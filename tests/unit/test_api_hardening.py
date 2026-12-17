@@ -73,3 +73,35 @@ def test_api_docs_are_served_in_dev_but_not_in_production() -> None:
         assert prod_client.get("/docs").status_code == 404
         assert prod_client.get("/openapi.json").status_code == 404
         assert prod_client.get("/health/live").status_code == 200
+
+
+def test_model_runtimes_do_not_phone_home() -> None:
+    import os
+
+    import kassist  # noqa: F401  - sets the defaults on import
+
+    assert os.environ["ORT_DISABLE_TELEMETRY"] == "1"
+    assert os.environ["HF_HUB_DISABLE_TELEMETRY"] == "1"
+
+
+def test_unexpected_errors_return_json() -> None:
+    from fastapi.testclient import TestClient
+
+    from kassist.api.main import create_app
+    from kassist.core.config import Settings
+    from tests.conftest import FakeLLM
+    from tests.fakes import make_services
+
+    services = make_services(FakeLLM("x"))
+
+    async def boom(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("database exploded")
+
+    services.retriever.retrieve = boom  # type: ignore[method-assign]
+    app = create_app(Settings(), services=services, readiness_checks={})
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.post("/v1/search", json={"query": "leave"})
+    assert response.status_code == 500
+    body = response.json()
+    assert body["error"] == "internal_error"
+    assert "exploded" not in response.text  # no internals leak to the client

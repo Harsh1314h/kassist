@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
         with:
           enable-cache: true
 
@@ -54,14 +54,14 @@ jobs:
       LOG_LEVEL: WARNING
       GUARD_CLASSIFIER_ENABLED: "false"   # patterns only: deterministic, no API key
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
         with:
           enable-cache: true
       - run: uv sync --locked
 
       - name: Cache embedding / reranker models
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
           path: models
           key: fastembed-${{ hashFiles('src/kassist/core/config.py') }}
@@ -72,7 +72,7 @@ jobs:
       - name: Quality gate
         run: uv run kassist eval gate eval/reports/ci.json --baseline eval/baselines/ci.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: eval-report
@@ -92,12 +92,12 @@ jobs:
       GROQ_MODEL: qwen/qwen3.8-27b
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
         with:
           enable-cache: true
       - run: uv sync --locked
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
           path: models
           key: fastembed-${{ hashFiles('src/kassist/core/config.py') }}
@@ -117,18 +117,67 @@ jobs:
             echo "::warning::No $BASELINE yet - checking absolute floors only"
             uv run kassist eval gate eval/reports/answers.json
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: answers-report
           path: eval/reports/
 
+  # Supply chain: known-vulnerable dependencies, leaked secrets, vulnerable images.
+  # All free tools (CodeQL is free only for public repositories; ruff's S rules run the
+  # bandit security checks on every push in the quality job).
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
+      - name: Audit locked Python dependencies (API, worker, UI)
+        run: |
+          uv export --locked --all-groups --no-hashes --no-emit-project -o requirements-audit.txt
+          uvx pip-audit --strict --disable-pip --no-deps -r requirements-audit.txt
+          uvx pip-audit --strict --disable-pip --no-deps -r ui/requirements.txt
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0  # every commit, not just the latest
+      - name: gitleaks (whole history)
+        run: >
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest
+          git /repo --redact --no-banner --config /repo/.gitleaks.toml
+
   docker:
     runs-on: ubuntu-latest
     needs: quality
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - name: Build API image
         run: docker build -t kassist:ci .
       - name: Build UI image
         run: docker build -t kassist-ui:ci ui
+      - name: Build backup image
+        run: docker build -t kassist-backup:ci deploy/backup
+      - name: Validate production compose file
+        run: |
+          cp deploy/.env.prod.example deploy/.env
+          bash deploy/generate-secrets.sh
+          docker compose -f deploy/docker-compose.prod.yml config -q
+      - name: Scan API image (fail on fixable critical/high)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: kassist:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Scan UI image (fail on fixable critical/high)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: kassist-ui:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
