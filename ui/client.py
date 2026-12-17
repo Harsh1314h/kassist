@@ -192,3 +192,11 @@ class KassistClient:
 
     def delete(self, document_id: str) -> None:
         self._json("DELETE", f"/v1/documents/{document_id}")
+
+    def reindex(self, document_id: str) -> dict[str, Any]:
+        result: dict[str, Any] = self._json("POST", f"/v1/documents/{document_id}/reindex")
+        return result
+
+    def usage(self, days: int = 30) -> dict[str, Any]:
+        result: dict[str, Any] = self._json("GET", "/v1/admin/usage", params={"days": days})
+        return result

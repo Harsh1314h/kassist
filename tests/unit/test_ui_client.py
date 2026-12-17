@@ -171,3 +171,16 @@ def test_expiry_warning_only_for_keys_close_to_expiry() -> None:
     )
     assert "today" in (expiry_warning("2026-12-01T05:00:00+00:00", session=False, now=now) or "")
     assert expiry_warning("2026-12-01T05:00:00Z", session=True, now=now) is None
+
+
+def test_usage_and_reindex_call_the_admin_endpoints() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(f"{request.method} {request.url.path}?{request.url.query.decode()}")
+        return httpx.Response(200, json={"ok": True})
+
+    client = KassistClient("http://api", "ksk_x", transport=httpx.MockTransport(handler))
+    client.usage(7)
+    client.reindex("doc-1")
+    assert seen == ["GET /v1/admin/usage?days=7", "POST /v1/documents/doc-1/reindex?"]

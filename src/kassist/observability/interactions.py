@@ -13,12 +13,24 @@ the citation pointers, or the caller's identity beyond their groups.
 from __future__ import annotations
 
 import uuid
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, delete, select
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    delete,
+    func,
+    select,
+)
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -198,6 +210,110 @@ class InteractionStore:
         async with self._sessions() as session:
             rows = (await session.execute(query)).all()
         return [FeedbackItem(interaction=i, feedback=f) for i, f in rows]
+
+
+@dataclass(frozen=True, slots=True)
+class UsageSummary:
+    days: int
+    totals: dict[str, float]
+    daily: list[dict[str, Any]]
+    top_documents: list[dict[str, Any]]
+    refusal_reasons: dict[str, int]
+    models: dict[str, int]
+
+
+async def usage_summary(
+    store: InteractionStore, days: int, *, now: datetime | None = None
+) -> UsageSummary:
+    """Adoption and quality at a glance, for the admin dashboard.
+
+    Aggregated in Python over the window's rows: portable across Postgres and SQLite,
+    and bounded — the audit log only keeps OBS_INTERACTION_RETENTION_DAYS of history."""
+    await store.ensure_schema()
+    end = now or _now()
+    start = (end - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    async with store._sessions() as session:
+        rows = (
+            await session.execute(
+                select(
+                    InteractionRecord.created_at,
+                    InteractionRecord.status,
+                    InteractionRecord.refusal_reason,
+                    InteractionRecord.citations,
+                    InteractionRecord.principal_id,
+                    InteractionRecord.model,
+                    InteractionRecord.latency_ms,
+                    InteractionRecord.input_tokens,
+                    InteractionRecord.output_tokens,
+                )
+                .where(InteractionRecord.created_at >= start)
+                .limit(200_000)
+            )
+        ).all()
+        ratings = (
+            await session.execute(
+                select(FeedbackRecord.rating, func.count())
+                .where(FeedbackRecord.created_at >= start)
+                .group_by(FeedbackRecord.rating)
+            )
+        ).all()
+
+    per_day: dict[str, Counter[str]] = {
+        (start + timedelta(days=i)).date().isoformat(): Counter() for i in range(days)
+    }
+    documents: Counter[str] = Counter()
+    reasons: Counter[str] = Counter()
+    models: Counter[str] = Counter()
+    status_totals: Counter[str] = Counter()
+    people: set[str] = set()
+    latency = tokens = 0.0
+    for row in rows:
+        day = per_day.get(row.created_at.date().isoformat())
+        if day is not None:
+            day["questions"] += 1
+            day[row.status] += 1
+        status_totals[row.status] += 1
+        if row.refusal_reason:
+            reasons[row.refusal_reason] += 1
+        if row.model:
+            models[row.model] += 1
+        if row.principal_id:
+            people.add(row.principal_id)
+        documents.update({c.get("source_name", "?") for c in row.citations or []})
+        latency += row.latency_ms or 0.0
+        tokens += (row.input_tokens or 0) + (row.output_tokens or 0)
+
+    feedback = {rating: int(n) for rating, n in ratings}
+    total = len(rows)
+    return UsageSummary(
+        days=days,
+        totals={
+            "questions": total,
+            "answered": status_totals["answered"],
+            "refused": status_totals["refused"],
+            "blocked": status_totals["blocked"],
+            "people": len(people),
+            "feedback_up": feedback.get("up", 0),
+            "feedback_down": feedback.get("down", 0),
+            "avg_latency_ms": round(latency / total, 1) if total else 0.0,
+            "tokens": tokens,
+        },
+        daily=[
+            {
+                "date": date,
+                "questions": c["questions"],
+                "answered": c["answered"],
+                "refused": c["refused"],
+                "blocked": c["blocked"],
+            }
+            for date, c in per_day.items()
+        ],
+        top_documents=[
+            {"source_name": name, "citations": n} for name, n in documents.most_common(10)
+        ],
+        refusal_reasons=dict(reasons.most_common()),
+        models=dict(models.most_common()),
+    )
 
 
 def golden_candidate(item: FeedbackItem) -> dict[str, Any]:

@@ -254,7 +254,7 @@ def ask(question: str) -> None:
 def chat_page() -> None:
     st.title("Ask the knowledge base")
     if not st.session_state.me:
-        st.info("Sign in with your API key in the sidebar.")
+        st.info("Sign in from the sidebar to start asking questions.")
         return
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
@@ -273,8 +273,12 @@ def documents_page() -> None:
     st.title("Documents")
     me = st.session_state.me
     if not me or me.get("role") != "admin":
-        st.info("Document management needs an admin key.")
+        st.info("Document management needs an admin account.")
         return
+    st.caption(
+        "New files are queued and indexed in the background — usually within a minute. "
+        "Each document is readable only by the groups you choose."
+    )
     with st.form("upload", clear_on_submit=True):
         files = st.file_uploader(
             "Add documents",
@@ -294,6 +298,13 @@ def documents_page() -> None:
     except ApiError as exc:
         st.error(exc.detail)
         return
+    pending = sum(d["status"] in ("queued", "processing") for d in docs)
+    left, right = st.columns([4, 1])
+    left.caption(
+        f"{len(docs)} documents · {pending} being indexed" if pending else f"{len(docs)} documents"
+    )
+    if right.button("Refresh", icon=":material/refresh:", use_container_width=True):
+        st.rerun()
     st.dataframe(
         [
             {
@@ -301,6 +312,7 @@ def documents_page() -> None:
                 "status": d["status"],
                 "chunks": d["chunk_count"],
                 "groups": ", ".join(d["acl_groups"]),
+                "uploaded by": d.get("uploaded_by") or "",
                 "updated": d["updated_at"][:19].replace("T", " "),
                 "error": d["error"] or "",
             }
@@ -309,6 +321,18 @@ def documents_page() -> None:
         use_container_width=True,
         hide_index=True,
     )
+    failed = [d for d in docs if d["status"] in ("failed", "indexed")]
+    if failed:
+        with st.expander("Re-index a document", icon=":material/sync:"):
+            st.caption("Processes the stored original again (after a fix or an upgrade).")
+            names = {d["source_name"]: d["id"] for d in failed}
+            choice = st.selectbox("Document", list(names), key="reindex_choice")
+            if st.button("Re-index", key="reindex"):
+                try:
+                    client().reindex(names[choice])
+                    st.success(f"{choice} queued for indexing.")
+                except ApiError as exc:
+                    st.error(exc.detail)
     if docs:
         with st.expander("Delete a document", icon=":material/delete:"):
             names = {d["source_name"]: d["id"] for d in docs}
@@ -386,6 +410,80 @@ def quality_page() -> None:
         )
 
 
+# ---------------------------------------------------------------------- usage
+
+
+def usage_page() -> None:
+    st.title("Usage")
+    me = st.session_state.me
+    if not me or me.get("role") != "admin":
+        st.info("Usage figures are for administrators.")
+        return
+    days = st.segmented_control(
+        "Period", [7, 30, 90], default=30, format_func=lambda d: f"{d} days"
+    )
+    try:
+        data = client().usage(int(days or 30))
+    except ApiError as exc:
+        st.error(exc.detail)
+        return
+    t = data["totals"]
+    questions = int(t["questions"])
+    answered_share = t["answered"] / questions if questions else 0.0
+    rated = t["feedback_up"] + t["feedback_down"]
+    cols = st.columns(5)
+    cols[0].metric("Questions", f"{questions:,}")
+    cols[1].metric("People", f"{int(t['people']):,}")
+    cols[2].metric("Answered", pct(answered_share), help="Answered with verified sources")
+    cols[3].metric(
+        "Helpful",
+        pct(t["feedback_up"] / rated) if rated else "n/a",
+        help=f"{int(t['feedback_up'])} 👍 · {int(t['feedback_down'])} 👎",
+    )
+    cols[4].metric("Avg. time", f"{t['avg_latency_ms'] / 1000:.1f} s", help="Average response time")
+
+    st.subheader("Questions per day")
+    st.bar_chart(
+        {
+            "answered": {d["date"]: d["answered"] for d in data["daily"]},
+            "no answer in documents": {d["date"]: d["refused"] for d in data["daily"]},
+            "blocked": {d["date"]: d["blocked"] for d in data["daily"]},
+        },
+        color=["#2E7D32", "#9E9E9E", "#C62828"],
+        stack=True,
+    )
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Most-cited documents")
+        if data["top_documents"]:
+            st.dataframe(data["top_documents"], hide_index=True, use_container_width=True)
+        else:
+            st.caption("No answers with citations yet.")
+    with right:
+        st.subheader("Why questions went unanswered")
+        labels = {
+            "no_relevant_documents": "Not covered by the documents",
+            "model_declined": "Documents didn't contain the answer",
+            "ungrounded": "Answer could not be verified",
+            "prompt_injection": "Blocked: manipulation attempt",
+            "sensitive_data": "Blocked: sensitive data",
+            "unsafe_output": "Blocked: unsafe output",
+        }
+        reasons = [
+            {"reason": labels.get(k, k), "count": v} for k, v in data["refusal_reasons"].items()
+        ]
+        if reasons:
+            st.dataframe(reasons, hide_index=True, use_container_width=True)
+        else:
+            st.caption("Nothing refused or blocked in this period.")
+    if data["models"]:
+        st.caption(
+            "Answered by: "
+            + " · ".join(f"`{m}` ({n})" for m, n in data["models"].items())
+            + " — unanswerable questions are refused before any model is called."
+        )
+
+
 # ---------------------------------------------------------------------- main
 
 
@@ -395,6 +493,7 @@ st.navigation(
     [
         st.Page(chat_page, title="Ask", icon=":material/chat:", default=True),
         st.Page(documents_page, title="Documents", icon=":material/folder:"),
+        st.Page(usage_page, title="Usage", icon=":material/insights:"),
         st.Page(quality_page, title="Quality", icon=":material/monitoring:"),
     ]
 ).run()
