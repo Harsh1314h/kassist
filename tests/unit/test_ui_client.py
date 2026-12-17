@@ -10,7 +10,14 @@ import httpx
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ui"))
-from client import ApiError, KassistClient, StreamEvent, parse_sse, safe_markdown
+from client import (
+    ApiError,
+    KassistClient,
+    StreamEvent,
+    expiry_warning,
+    parse_sse,
+    safe_markdown,
+)
 
 
 def test_parse_sse_events() -> None:
@@ -117,3 +124,50 @@ def test_markdown_images_are_reduced_to_alt_text() -> None:
     assert "![" not in rendered
     assert "The limit is INR 9,000 [S1]. receipt" in rendered
     assert "[travel policy](https://intranet.example/travel)" in rendered  # links need a click
+
+
+def test_create_session_sends_the_service_token() -> None:
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["token"] = request.headers.get("x-kassist-service-token")
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"token": "kss_x.y", "name": "Ravi"})
+
+    client = KassistClient("http://api", None, transport=httpx.MockTransport(handler))
+    assert client.create_session("ravi@acme.test", "Ravi", "svc")["token"] == "kss_x.y"
+    assert seen == {
+        "path": "/v1/auth/session",
+        "token": "svc",
+        "auth": None,  # no user credential is involved in the exchange
+        "body": {"email": "ravi@acme.test", "name": "Ravi"},
+    }
+
+
+def test_create_session_surfaces_refusals() -> None:
+    client = KassistClient(
+        "http://api",
+        None,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(403, json={"detail": "Ask an administrator for access."})
+        ),
+    )
+    with pytest.raises(ApiError) as caught:
+        client.create_session("x@gmail.com", None, "svc")
+    assert caught.value.status == 403
+    assert "administrator" in caught.value.detail
+
+
+def test_expiry_warning_only_for_keys_close_to_expiry() -> None:
+    from datetime import UTC, datetime
+
+    now = datetime(2026, 12, 1, tzinfo=UTC)
+    assert expiry_warning(None, session=False, now=now) is None
+    assert expiry_warning("2027-03-01T00:00:00Z", session=False, now=now) is None
+    assert expiry_warning("2026-12-06T12:00:00Z", session=False, now=now) == (
+        "Your API key expires in 5 days. Ask an administrator to rotate it."
+    )
+    assert "today" in (expiry_warning("2026-12-01T05:00:00+00:00", session=False, now=now) or "")
+    assert expiry_warning("2026-12-01T05:00:00Z", session=True, now=now) is None

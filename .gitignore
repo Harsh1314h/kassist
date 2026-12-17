@@ -37,3 +37,6 @@ Thumbs.db
 
 # uploaded originals kept by the ingestion queue (local runs)
 var/
+
+# Streamlit secrets (identity provider client secret)
+ui/.streamlit/secrets.toml

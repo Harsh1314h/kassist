@@ -11,6 +11,7 @@ import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from typing import Any
 
@@ -30,6 +31,22 @@ def safe_markdown(text: str) -> str:
     nothing until clicked. Raw HTML is already escaped by Streamlit.
     """
     return _MARKDOWN_IMAGE.sub(lambda match: match.group(1), text)
+
+
+def expiry_warning(
+    expires_at: str | None, *, session: bool, now: datetime | None = None
+) -> str | None:
+    """A heads-up for API keys that expire within two weeks. Company sign-in sessions
+    expire every few hours by design and simply renew, so they get no warning."""
+    if session or not expires_at:
+        return None
+    expires = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+    left = expires - (now or datetime.now(UTC))
+    if left > timedelta(days=14):
+        return None
+    days = max(left.days, 0)
+    when = "today" if days == 0 else f"in {days} day{'s' if days != 1 else ''}"
+    return f"Your API key expires {when}. Ask an administrator to rotate it."
 
 
 class ApiError(Exception):
@@ -130,6 +147,17 @@ class KassistClient:
 
     def me(self) -> dict[str, Any]:
         result: dict[str, Any] = self._json("GET", "/v1/me")
+        return result
+
+    def create_session(self, email: str, name: str | None, service_token: str) -> dict[str, Any]:
+        """Exchange an identity the provider has verified for a kassist session token.
+        Only the UI server calls this; the service token never reaches a browser."""
+        result: dict[str, Any] = self._json(
+            "POST",
+            "/v1/auth/session",
+            json={"email": email, "name": name},
+            headers={"X-Kassist-Service-Token": service_token},
+        )
         return result
 
     def chat_stream(self, question: str, history: list[dict[str, str]]) -> Iterator[StreamEvent]:

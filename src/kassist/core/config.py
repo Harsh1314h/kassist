@@ -281,6 +281,50 @@ class AuthSettings(BaseSettings):
     # "memory": per process, exact only with one replica; no database round trip.
     rate_limit_backend: Literal["database", "memory"] = "database"
     key_expiry_days: int = Field(default=90, ge=0)  # new keys; 0 = never expire
+
+    # Company sign-in (ADR-0014). The UI verifies people with the identity provider and
+    # exchanges the verified email for a session, proving itself with this shared secret.
+    sso_enabled: bool = False
+    ui_service_token: SecretStr | None = None  # same value in the UI's environment
+    session_secret: SecretStr | None = None  # signs session tokens; >= 32 characters
+    session_ttl_hours: float = Field(default=8.0, gt=0, le=24 * 7)
+    # New people from these email domains get an account with the default groups on
+    # their first sign-in; anyone else needs an admin to add them (`kassist users add`).
+    sso_allowed_domains: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    sso_auto_provision: bool = True
+    sso_default_groups: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["all-staff"]
+    )
+
+    @field_validator("sso_allowed_domains", "sso_default_groups", mode="before")
+    @classmethod
+    def _split_csv(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
+    @field_validator("ui_service_token", "session_secret", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @model_validator(mode="after")
+    def _sso_is_complete(self) -> AuthSettings:
+        if not self.sso_enabled:
+            return self
+        for name, secret in (
+            ("AUTH_UI_SERVICE_TOKEN", self.ui_service_token),
+            ("AUTH_SESSION_SECRET", self.session_secret),
+        ):
+            if secret is None or len(secret.get_secret_value()) < 32:
+                raise ValueError(f"AUTH_SSO_ENABLED needs {name} of at least 32 characters")
+        if self.sso_auto_provision and not self.sso_allowed_domains:
+            # Without a domain list, anyone with any Google/Microsoft account would get in.
+            raise ValueError(
+                "AUTH_SSO_AUTO_PROVISION needs AUTH_SSO_ALLOWED_DOMAINS (e.g. yourcompany.com)"
+            )
+        return self
+
     key_cache_ttl_s: float = Field(default=30.0, ge=0)  # revocation takes effect within this
 
 

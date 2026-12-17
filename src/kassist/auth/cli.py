@@ -4,6 +4,9 @@
     kassist keys list
     kassist keys rotate <key-id>      # new key, same name/groups/role; old one revoked
     kassist keys revoke <key-id>
+    kassist users add asha@company.com --name "Asha" --groups hr,all-staff [--admin]
+    kassist users list
+    kassist users disable|enable asha@company.com
     kassist retention purge [--days 90]
 
 `keys create` prints the key once; only its hash is stored, so it cannot be shown again.
@@ -44,6 +47,20 @@ def add_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> Non
     rotate.add_argument("--expires-days", type=int, default=None)
     revoke = ksub.add_parser("revoke", help="revoke a key by id")
     revoke.add_argument("key_id")
+
+    users = sub.add_parser("users", help="people who sign in with the company account (SSO)")
+    usub = users.add_subparsers(dest="users_command", required=True)
+    add = usub.add_parser("add", help="add a person, or change their name/groups/role")
+    add.add_argument("email")
+    add.add_argument("--name", default=None)
+    add.add_argument("--groups", default=None, help="comma-separated; replaces existing groups")
+    role = add.add_mutually_exclusive_group()
+    role.add_argument("--admin", action="store_true", help="may manage documents")
+    role.add_argument("--user", action="store_true", help="remove the admin role")
+    usub.add_parser("list", help="list people and their access")
+    for action in ("disable", "enable"):
+        cmd = usub.add_parser(action, help=f"{action} sign-in for a person")
+        cmd.add_argument("email")
 
     retention = sub.add_parser("retention", help="audit-log retention")
     rsub = retention.add_subparsers(dest="retention_command", required=True)
@@ -124,6 +141,39 @@ async def keys(args: argparse.Namespace) -> int:
             print(f"Revoked {args.key_id} (other API replicas stop accepting it within 30 s).")
             return 0
         print(f"No active key with id {args.key_id}", file=sys.stderr)
+        return 1
+
+    return await _with_engine(run)
+
+
+async def users(args: argparse.Namespace) -> int:
+    from kassist.auth.keys import Role
+    from kassist.auth.users import UserStore
+
+    async def run(_settings: Settings, engine: AsyncEngine) -> int:
+        store = UserStore(engine)
+        if args.users_command == "add":
+            role = Role.ADMIN if args.admin else Role.USER if args.user else None
+            groups = None if args.groups is None else [g for g in args.groups.split(",")]
+            record = await store.upsert(args.email, name=args.name, groups=groups, role=role)
+            print(
+                f"{record.email}: role={record.role}, groups={','.join(record.groups)}, "
+                f"name={record.name!r}"
+            )
+            return 0
+        if args.users_command == "list":
+            for u in await store.list_users():
+                state = "disabled" if u.disabled_at else "active"
+                login = f"{u.last_login_at:%Y-%m-%d}" if u.last_login_at else "never"
+                print(
+                    f"{u.email:<40}  {state:<8}  {u.role:<5}  last sign-in {login:<10}  "
+                    f"{','.join(u.groups):<30}  {u.name}"
+                )
+            return 0
+        if await store.set_disabled(args.email, args.users_command == "disable"):
+            print(f"{args.email}: sign-in {args.users_command}d.")
+            return 0
+        print(f"No user {args.email}", file=sys.stderr)
         return 1
 
     return await _with_engine(run)

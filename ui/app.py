@@ -2,9 +2,14 @@
 
     KASSIST_API_URL=http://localhost:8000 streamlit run ui/app.py
 
-The UI holds no document access of its own: every request carries the user's API key and
-the API filters retrieval by that key's groups. Answers are shown only after the API has
-verified their citations; while it works, the UI shows which stage it is in.
+The UI holds no document access of its own: every request carries the user's session
+token or API key and the API filters retrieval by that identity's groups. Answers are
+shown only after the API has verified their citations; while it works, the UI shows
+which stage it is in.
+
+Company sign-in (ADR-0014) is on when `.streamlit/secrets.toml` has an `[auth]` section
+(the identity provider) and KASSIST_UI_SERVICE_TOKEN is set: people click "Sign in with
+your company account", and the UI exchanges their verified email for a kassist session.
 """
 
 from __future__ import annotations
@@ -16,9 +21,10 @@ from pathlib import Path
 from typing import Any
 
 import streamlit as st
-from client import ApiError, KassistClient, conversation_history, safe_markdown
+from client import ApiError, KassistClient, conversation_history, expiry_warning, safe_markdown
 
 API_URL = os.environ.get("KASSIST_API_URL", "http://localhost:8000")
+SERVICE_TOKEN = os.environ.get("KASSIST_UI_SERVICE_TOKEN", "")
 EVAL_DIR = Path(os.environ.get("KASSIST_EVAL_DIR", "eval"))
 HISTORY_TURNS = 6
 STAGES = {
@@ -63,27 +69,96 @@ def init_state() -> None:
     st.session_state.setdefault("me", None)
 
 
+def sso_configured() -> bool:
+    """Company sign-in needs the identity provider ([auth] in secrets.toml) and the
+    shared secret the API uses to trust this UI."""
+    if not SERVICE_TOKEN:
+        return False
+    try:
+        return "auth" in st.secrets
+    except Exception:  # no secrets.toml at all
+        return False
+
+
+def signed_in_with_provider() -> bool:
+    # st.user has no is_logged_in key until the auth flow has run once.
+    return bool(st.user.get("is_logged_in", False))
+
+
+def sso_sign_in() -> None:
+    """After the identity provider has signed the person in, get a kassist session."""
+    if not signed_in_with_provider():
+        st.button(
+            "Sign in with your company account",
+            icon=":material/login:",
+            type="primary",
+            on_click=st.login,
+            use_container_width=True,
+        )
+        return
+    if st.session_state.api_key.startswith("kss_"):
+        return  # already exchanged
+    if st.user.get("email_verified") is False:
+        st.error("Your identity provider has not verified this email address.")
+        return
+    email = str(st.user.get("email") or "")
+    try:
+        session = KassistClient(API_URL, None).create_session(
+            email, str(st.user.get("name") or "") or None, SERVICE_TOKEN
+        )
+    except ApiError as exc:
+        st.error(exc.detail if exc.status == 403 else f"Sign-in failed: {exc.detail}")
+        return
+    except Exception:
+        st.error(f"Cannot reach the API at {API_URL}.")
+        return
+    st.session_state.api_key = session["token"]
+    st.session_state.me = None
+
+
+def sign_out() -> None:
+    st.session_state.api_key = ""
+    st.session_state.me = None
+    st.session_state.messages = []
+    if signed_in_with_provider():
+        st.logout()
+
+
 def sidebar() -> dict[str, Any] | None:
     with st.sidebar:
         st.markdown("### :material/menu_book: kassist")
         st.caption("Answers from company documents, with sources.")
-        key = st.text_input("API key", value=st.session_state.api_key, type="password")
-        if key != st.session_state.api_key:
-            st.session_state.api_key = key
-            st.session_state.me = None
+        sso = sso_configured()
+        if sso:
+            sso_sign_in()
+        if not st.session_state.api_key.startswith("kss_"):
+            with st.expander("Sign in with an API key", expanded=not sso):
+                key = st.text_input("API key", value=st.session_state.api_key, type="password")
+            if key != st.session_state.api_key:
+                st.session_state.api_key = key
+                st.session_state.me = None
         me = st.session_state.me
         if me is None and st.session_state.api_key:
             try:
                 me = client().me()
                 st.session_state.me = me
             except ApiError as exc:
+                if exc.status == 401 and st.session_state.api_key.startswith("kss_"):
+                    st.session_state.api_key = ""  # session ended: sign in again
+                    st.rerun()
                 st.error("Key rejected." if exc.status == 401 else f"API error: {exc.detail}")
             except Exception:
                 st.error(f"Cannot reach the API at {API_URL}.")
         if me:
             st.success(f"Signed in as **{me['name']}** ({me['role']})")
             st.caption("Can read: " + ", ".join(me["groups"]))
-        elif not st.session_state.api_key:
+            warning = expiry_warning(
+                me.get("expires_at"), session=st.session_state.api_key.startswith("kss_")
+            )
+            if warning:
+                st.warning(warning)
+            st.button("Sign out", icon=":material/logout:", on_click=sign_out)
+        elif not st.session_state.api_key and not sso:
             st.info("Enter your API key to start. Ask your administrator for one.")
         if st.button("New conversation", icon=":material/refresh:", use_container_width=True):
             st.session_state.messages = []

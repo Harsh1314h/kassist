@@ -15,7 +15,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from kassist import __version__
-from kassist.api import chat, documents, health
+from kassist.api import auth, chat, documents, health
 from kassist.api.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from kassist.auth.dependencies import RateLimiter
 from kassist.auth.ratelimit import DatabaseRateLimiter
@@ -114,6 +114,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(documents.router)
     app.include_router(chat.router)
+    app.include_router(auth.router)
 
     if settings.observability.metrics_enabled:
 

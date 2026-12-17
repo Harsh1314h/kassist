@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from qdrant_client import AsyncQdrantClient
 
 from kassist.auth.keys import ApiKeyStore
+from kassist.auth.users import SessionTokens, UserStore
 from kassist.core.config import LLMProviderName, ProviderConfig, Settings
 from kassist.generation.answer import AnswerService
 from kassist.generation.llm import LLMClient, build_llm
@@ -43,6 +44,8 @@ class Services:
     answerer: AnswerService
     interactions: InteractionStore | None = None
     api_keys: ApiKeyStore | None = None
+    users: UserStore | None = None
+    sessions: SessionTokens | None = None
 
     async def aclose(self) -> None:
         await self.llm.aclose()
@@ -175,4 +178,13 @@ def build_services(
             else None
         ),
         api_keys=ApiKeyStore(ingestion.registry.engine, cache_ttl_s=settings.auth.key_cache_ttl_s),
+        users=UserStore(ingestion.registry.engine, cache_ttl_s=settings.auth.key_cache_ttl_s),
+        sessions=build_sessions(settings),
     )
+
+
+def build_sessions(settings: Settings) -> SessionTokens | None:
+    auth = settings.auth
+    if not auth.sso_enabled or auth.session_secret is None:
+        return None
+    return SessionTokens(auth.session_secret.get_secret_value(), auth.session_ttl_hours * 3600)

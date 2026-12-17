@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict, deque
-from typing import Annotated, Protocol
+from typing import Annotated, Any, Protocol
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
 from kassist.auth.keys import ApiKeyStore, Principal, Role, normalise_groups
+from kassist.auth.users import SESSION_PREFIX, SessionTokens, UserStore
 from kassist.observability import metrics
 
 DEV_PRINCIPAL_ID = "dev"
@@ -50,8 +51,12 @@ async def current_principal(
             "Missing API key",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    store: ApiKeyStore = request.app.state.services.api_keys
-    principal = await store.verify(key)
+    services = request.app.state.services
+    if key.startswith(SESSION_PREFIX):
+        principal = await _session_principal(services, key)
+    else:
+        store: ApiKeyStore = services.api_keys
+        principal = await store.verify(key)
     if principal is None:
         metrics.AUTH_FAILURES.inc()
         raise HTTPException(
@@ -60,6 +65,22 @@ async def current_principal(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return principal
+
+
+async def _session_principal(services: Any, token: str) -> Principal | None:
+    """A company sign-in session: valid signature, not expired, user still enabled."""
+    sessions: SessionTokens | None = services.sessions
+    users: UserStore | None = services.users
+    if sessions is None or users is None:
+        return None  # SSO is off: session tokens are not accepted at all
+    verified = sessions.verify(token)
+    if verified is None:
+        return None
+    user_id, expires_at = verified
+    record = await users.get(user_id)
+    if record is None or record.disabled_at is not None:
+        return None
+    return record.principal(expires_at=expires_at)
 
 
 CurrentPrincipal = Annotated[Principal, Depends(current_principal)]

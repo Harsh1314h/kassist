@@ -190,6 +190,8 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(feedback_cli.export(args))
     if args.command == "keys":
         return asyncio.run(admin_cli.keys(args))
+    if args.command == "users":
+        return asyncio.run(admin_cli.users(args))
     if args.command == "retention":
         return asyncio.run(admin_cli.retention(args))
     return asyncio.run(_llm_check(settings, args.prompt))
