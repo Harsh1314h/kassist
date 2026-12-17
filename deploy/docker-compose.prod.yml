@@ -182,7 +182,7 @@ services:
   #      ssh -L 3000:localhost:3000 ubuntu@<server>   then open http://localhost:3000
   prometheus:
     <<: *hardened
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.17.0
     profiles: [monitoring]
     volumes:
       - ./prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
