@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
-from kassist.core.config import Settings
+from kassist.container import build_guardrails
+from kassist.core.config import LLMProviderName, Settings
 from kassist.generation.llm import (
     AllProvidersFailedError,
     CompletionRequest,
@@ -20,6 +22,7 @@ from kassist.generation.llm.resilience import (
     RetryingLLM,
     TTLCache,
 )
+from kassist.observability.tracing import _exporters
 from tests.conftest import FakeLLM
 
 REQUEST = CompletionRequest(messages=(Message("user", "q"),))
@@ -162,3 +165,85 @@ def test_factory_builds_full_stack_for_fallback_chain(monkeypatch: pytest.Monkey
     assert isinstance(llm, InstrumentedLLM)
     assert llm.name == "groq"
     assert llm.model == settings.providers.groq_model  # configured default flows through
+
+
+# ------------------------------------------------------------------ free-tier chain
+
+
+async def test_quota_exhaustion_fails_over_without_waiting() -> None:
+    """A daily quota says 'retry in hours': the request must not sleep that long."""
+    inner = FakeLLM(LLMRateLimitError("429 tokens per day", retry_after_s=7200.0), "ok")
+    sleep = RecordingSleep()
+    with pytest.raises(LLMRateLimitError):
+        await RetryingLLM(inner, sleep=sleep).complete(REQUEST)
+    assert sleep.delays == []
+
+
+async def test_exhausted_provider_is_skipped_until_its_quota_resets() -> None:
+    now = [1000.0]
+    groq_a = FakeLLM(LLMRateLimitError("daily quota", retry_after_s=600.0), name="groq")
+    groq_b = FakeLLM("answer from model b", name="groq", model="b")
+    chain = FallbackLLM([groq_a, groq_b], clock=lambda: now[0])
+
+    assert (await chain.complete(REQUEST)).text == "answer from model b"
+    assert (await chain.complete(REQUEST)).text == "answer from model b"
+    assert len(groq_a.calls) == 1  # skipped while cooling down
+
+    now[0] += 601
+    await chain.complete(REQUEST)
+    assert len(groq_a.calls) == 2  # tried again once its quota resets
+
+
+async def test_all_providers_cooling_down_are_still_tried() -> None:
+    now = [0.0]
+    a = FakeLLM(LLMUnavailableError("down"), "recovered", name="a")
+    b = FakeLLM(LLMUnavailableError("down"), name="b")
+    chain = FallbackLLM([a, b], clock=lambda: now[0])
+    with pytest.raises(AllProvidersFailedError):
+        await chain.complete(REQUEST)
+    assert (await chain.complete(REQUEST)).text == "recovered"
+
+
+def test_fallback_entries_can_name_a_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDERS", "groq:openai/gpt-oss-120b, ollama")
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+
+    settings = Settings()
+    assert settings.llm.targets() == [
+        (LLMProviderName.GROQ, None),
+        (LLMProviderName.GROQ, "openai/gpt-oss-120b"),
+        (LLMProviderName.OLLAMA, None),
+    ]
+    assert settings.providers.resolve(LLMProviderName.GROQ, "openai/gpt-oss-120b").model == (
+        "openai/gpt-oss-120b"
+    )
+
+
+def test_unknown_fallback_provider_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDERS", "openai:gpt-9")
+    with pytest.raises(ValidationError, match="Unknown LLM provider"):
+        Settings()
+
+
+def test_private_mode_keeps_everything_on_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDERS", "groq:openai/gpt-oss-120b,ollama")
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setenv("LLM_PRIVATE_MODE", "true")
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk")
+
+    settings = Settings()
+    assert settings.llm.targets() == [(LLMProviderName.OLLAMA, None)]
+    assert build_llm(settings).name == "ollama"
+    guards = build_guardrails(settings)
+    assert guards is not None
+    assert not guards.has_classifier  # the hosted Prompt Guard is not used
+    assert [name for name, _ in _exporters(settings)] == []
+
+
+def test_private_mode_needs_no_hosted_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "groq")  # no GROQ_API_KEY set
+    monkeypatch.setenv("LLM_PRIVATE_MODE", "true")
+    assert Settings().llm.targets() == [(LLMProviderName.OLLAMA, None)]

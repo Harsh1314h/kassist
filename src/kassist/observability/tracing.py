@@ -44,7 +44,13 @@ def _exporters(settings: Settings) -> list[tuple[str, SpanExporter]]:
 
     obs = settings.observability
     out: list[tuple[str, SpanExporter]] = []
-    if settings.langfuse_public_key and settings.langfuse_secret_key:
+    # Hosted tracing (Langfuse Cloud) is off in private mode; a self-hosted OTLP
+    # collector or the console still work.
+    if (
+        settings.external_ai_allowed
+        and settings.langfuse_public_key
+        and settings.langfuse_secret_key
+    ):
         pair = (
             f"{settings.langfuse_public_key.get_secret_value()}:"
             f"{settings.langfuse_secret_key.get_secret_value()}"

@@ -40,11 +40,32 @@ class ProviderConfig(BaseModel):
 _COMMON = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 
+LLMTarget = tuple[LLMProviderName, str | None]  # provider, model (None = provider default)
+
+
+def parse_target(entry: str) -> LLMTarget:
+    """'groq' -> (GROQ, None); 'groq:openai/gpt-oss-120b' -> (GROQ, 'openai/gpt-oss-120b')."""
+    name, _, model = entry.strip().partition(":")
+    try:
+        provider = LLMProviderName(name.strip().lower())
+    except ValueError:
+        options = ", ".join(p.value for p in LLMProviderName)
+        raise ValueError(f"Unknown LLM provider '{name}' (expected one of: {options})") from None
+    return provider, (model.strip() or None)
+
+
 class LLMSettings(BaseSettings):
     model_config = SettingsConfigDict(**_COMMON, env_prefix="LLM_")
 
     provider: LLMProviderName = LLMProviderName.OLLAMA
-    fallback_providers: Annotated[list[LLMProviderName], NoDecode] = Field(default_factory=list)
+    # Tried in order when the one before fails or is out of quota. Each entry is a
+    # provider, optionally with a model: "groq:openai/gpt-oss-120b,ollama". Two models
+    # on the same free provider have separate quotas, so this multiplies free capacity.
+    fallback_providers: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Private mode: answers come only from the local model (Ollama) and nothing about a
+    # question leaves the server: no hosted LLM, no hosted injection classifier, no
+    # hosted tracing. For confidential documents; slower on CPU-only servers.
+    private_mode: bool = False
     temperature: float = Field(default=0.1, ge=0.0, le=2.0)
     max_output_tokens: int = Field(default=1024, gt=0)
     timeout_s: float = Field(default=60.0, gt=0)
@@ -63,12 +84,31 @@ class LLMSettings(BaseSettings):
             return [part.strip() for part in value.split(",") if part.strip()]
         return value
 
+    @field_validator("fallback_providers")
+    @classmethod
+    def _valid_targets(cls, value: list[str]) -> list[str]:
+        for entry in value:
+            parse_target(entry)
+        return value
+
+    def targets(self) -> list[LLMTarget]:
+        """The chain to try, in order. Private mode keeps only the local model."""
+        chain: list[LLMTarget] = [(self.provider, None)]
+        chain += [parse_target(entry) for entry in self.fallback_providers]
+        if self.private_mode:
+            chain = [t for t in chain if t[0] is LLMProviderName.OLLAMA] or [
+                (LLMProviderName.OLLAMA, None)
+            ]
+        return chain
+
     @model_validator(mode="after")
-    def _no_self_fallback(self) -> LLMSettings:
-        if self.provider in self.fallback_providers:
-            raise ValueError("LLM_FALLBACK_PROVIDERS must not contain the primary LLM_PROVIDER")
-        if len(set(self.fallback_providers)) != len(self.fallback_providers):
-            raise ValueError("LLM_FALLBACK_PROVIDERS contains duplicates")
+    def _no_duplicates(self) -> LLMSettings:
+        chain = [(self.provider, None), *(parse_target(e) for e in self.fallback_providers)]
+        if len(set(chain)) != len(chain):
+            raise ValueError(
+                "LLM_FALLBACK_PROVIDERS repeats a provider/model already in the chain "
+                "(the primary LLM_PROVIDER counts as its default model)"
+            )
         return self
 
 
@@ -97,7 +137,7 @@ class ProviderSettings(BaseSettings):
     def _blank_is_none(cls, value: Any) -> Any:
         return None if isinstance(value, str) and not value.strip() else value
 
-    def resolve(self, name: LLMProviderName) -> ProviderConfig:
+    def resolve(self, name: LLMProviderName, model: str | None = None) -> ProviderConfig:
         prefix = name.value
         api_key: SecretStr | None = getattr(self, f"{prefix}_api_key", None)
         if name is not LLMProviderName.OLLAMA and api_key is None:
@@ -107,7 +147,7 @@ class ProviderSettings(BaseSettings):
         return ProviderConfig(
             name=name,
             base_url=getattr(self, f"{prefix}_base_url"),
-            model=getattr(self, f"{prefix}_model"),
+            model=model or getattr(self, f"{prefix}_model"),
             api_key=api_key,
         )
 
@@ -300,9 +340,14 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _providers_are_configured(self) -> Settings:
         # Fail fast at startup, not on the first user request.
-        for name in (self.llm.provider, *self.llm.fallback_providers):
-            self.providers.resolve(name)
+        for name, model in self.llm.targets():
+            self.providers.resolve(name, model)
         return self
+
+    @property
+    def external_ai_allowed(self) -> bool:
+        """False in private mode: nothing about a question may leave the server."""
+        return not self.llm.private_mode
 
 
 @lru_cache(maxsize=1)

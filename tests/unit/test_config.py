@@ -41,7 +41,7 @@ def test_blank_key_is_treated_as_missing(monkeypatch: pytest.MonkeyPatch) -> Non
 
 def test_primary_cannot_also_be_a_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_FALLBACK_PROVIDERS", "ollama")
-    with pytest.raises(ValidationError, match="must not contain the primary"):
+    with pytest.raises(ValidationError, match="repeats a provider/model"):
         Settings()
 
 

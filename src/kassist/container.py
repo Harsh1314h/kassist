@@ -55,7 +55,11 @@ def build_guardrails(settings: Settings) -> Guardrails | None:
     if not guard.enabled:
         return None
     classifier = None
-    if guard.classifier_enabled and settings.providers.groq_api_key is not None:
+    if (
+        guard.classifier_enabled
+        and settings.external_ai_allowed
+        and settings.providers.groq_api_key is not None
+    ):
         groq = settings.providers
         classifier = PromptGuardClassifier(
             RetryingLLM(

@@ -20,7 +20,13 @@ from opentelemetry.trace import Status, StatusCode
 
 from kassist.core.logging import get_logger
 from kassist.generation.llm.base import CompletionRequest, CompletionResponse, LLMClient
-from kassist.generation.llm.errors import AllProvidersFailedError, LLMError, RetryableLLMError
+from kassist.generation.llm.errors import (
+    AllProvidersFailedError,
+    LLMAuthError,
+    LLMBadRequestError,
+    LLMError,
+    RetryableLLMError,
+)
 from kassist.observability import metrics
 from kassist.observability.pricing import PriceTable
 from kassist.observability.tracing import tracer
@@ -159,6 +165,17 @@ class RetryingLLM(_Wrapper):
             except RetryableLLMError as exc:
                 if attempt > self._max_retries:
                     raise
+                if exc.retry_after_s is not None and exc.retry_after_s > self._cap:
+                    # A daily quota says "come back in hours": waiting would hold the
+                    # user's request, so give up now and let the fallback answer.
+                    log.warning(
+                        "llm.quota_exhausted",
+                        provider=self.name,
+                        model=self.model,
+                        retry_after_s=round(exc.retry_after_s),
+                        detail=str(exc)[:300],
+                    )
+                    raise
                 delay = self._delay(attempt, exc)
                 log.warning(
                     "llm.retry",
@@ -178,12 +195,41 @@ class FallbackLLM:
 
     Auth/bad-request errors also fall through: a revoked Groq key should not take
     the whole assistant down while Gemini or a local model is available.
+
+    A provider that failed is skipped for a while (a simple circuit breaker): for as
+    long as its `Retry-After` says when it is out of quota, otherwise for a short
+    cooldown. Without this, every question would first wait for a provider known to
+    be down. If every provider is cooling down, all are tried anyway.
     """
 
-    def __init__(self, clients: Sequence[LLMClient]) -> None:
+    def __init__(
+        self,
+        clients: Sequence[LLMClient],
+        *,
+        cooldown_s: float = 30.0,
+        max_cooldown_s: float = 3600.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         if not clients:
             raise ValueError("FallbackLLM needs at least one client")
         self._clients = list(clients)
+        self._cooldown = cooldown_s
+        self._max_cooldown = max_cooldown_s
+        self._clock = clock
+        self._skip_until = [0.0] * len(self._clients)
+
+    def _cool_down(self, index: int, exc: LLMError) -> None:
+        retry_after = exc.retry_after_s if isinstance(exc, RetryableLLMError) else None
+        if isinstance(exc, (LLMAuthError, LLMBadRequestError)):
+            seconds = self._max_cooldown / 4  # a bad key/model will not fix itself soon
+        else:
+            seconds = retry_after if retry_after is not None else self._cooldown
+        self._skip_until[index] = self._clock() + min(max(seconds, 1.0), self._max_cooldown)
+
+    def _order(self) -> list[int]:
+        now = self._clock()
+        ready = [i for i in range(len(self._clients)) if self._skip_until[i] <= now]
+        return ready or list(range(len(self._clients)))
 
     @property
     def name(self) -> str:
@@ -195,20 +241,25 @@ class FallbackLLM:
 
     async def complete(self, request: CompletionRequest) -> CompletionResponse:
         errors: list[LLMError] = []
-        for index, client in enumerate(self._clients):
+        order = self._order()
+        for position, index in enumerate(order):
+            client = self._clients[index]
             try:
                 response = await client.complete(request)
             except LLMError as exc:
                 exc.provider = exc.provider or client.name
                 errors.append(exc)
-                if index + 1 < len(self._clients):
+                self._cool_down(index, exc)
+                if position + 1 < len(order):
+                    nxt = self._clients[order[position + 1]]
                     log.warning(
                         "llm.fallback",
-                        failed=client.name,
-                        next=self._clients[index + 1].name,
+                        failed=f"{client.name}/{client.model}",
+                        next=f"{nxt.name}/{nxt.model}",
                         error=type(exc).__name__,
                     )
                 continue
+            self._skip_until[index] = 0.0
             return response
         raise AllProvidersFailedError(errors)
 

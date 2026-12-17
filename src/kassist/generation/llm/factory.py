@@ -57,12 +57,12 @@ def build_llm(settings: Settings) -> LLMClient:
     chain: list[LLMClient] = [
         RetryingLLM(
             paced(
-                build_provider(settings.providers.resolve(name), timeout_s=llm.timeout_s),
+                build_provider(settings.providers.resolve(name, model), timeout_s=llm.timeout_s),
                 llm.tokens_per_minute,
             ),
             max_retries=llm.max_retries,
         )
-        for name in (llm.provider, *llm.fallback_providers)
+        for name, model in llm.targets()
     ]
     client: LLMClient = chain[0] if len(chain) == 1 else FallbackLLM(chain)
     if llm.cache_enabled:

@@ -134,8 +134,8 @@ async def _llm_check(settings: Settings, prompt: str) -> int:
         await llm.aclose()
     print(response.text.strip())
     print(
-        f"\n— {response.provider}/{response.model} · "
-        f"{response.usage.input_tokens}+{response.usage.output_tokens} tokens · "
+        f"\n- {response.provider}/{response.model} | "
+        f"{response.usage.input_tokens}+{response.usage.output_tokens} tokens | "
         f"{response.latency_ms:.0f} ms",
         file=sys.stderr,
     )
