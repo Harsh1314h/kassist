@@ -79,6 +79,11 @@ services:
       LOG_JSON: "true"
       INGEST_WORKER_METRICS_PORT: "9101"
     extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck:   # the image's default probes the API port, which the worker does not serve
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9101/metrics')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     volumes:
       - embed_models:/models
       - uploads:/var/lib/kassist/uploads

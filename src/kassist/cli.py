@@ -44,6 +44,17 @@ def _collect(paths: list[str]) -> list[tuple[Path, str]]:
     return found
 
 
+def _cli_identity() -> str:
+    """Who ran `kassist ingest`, for the documents' audit trail."""
+    import getpass
+
+    try:
+        user = getpass.getuser()
+    except Exception:  # no login name in some containers
+        user = "unknown"
+    return f"cli:{user}"[:128]
+
+
 async def _ingest(
     settings: Settings, paths: list[str], acl: list[str] | None, *, force: bool = False
 ) -> int:
@@ -58,7 +69,9 @@ async def _ingest(
     failures = 0
     try:
         for file, source_name in files:
-            result = await service.ingest(file.read_bytes(), source_name, acl, force=force)
+            result = await service.ingest(
+                file.read_bytes(), source_name, acl, force=force, uploaded_by=_cli_identity()
+            )
             failed = result.status is DocumentStatus.FAILED
             failures += failed
             if failed:
