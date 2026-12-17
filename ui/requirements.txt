@@ -1,6 +1,6 @@
 # The UI is a thin HTTP client: it does not install the kassist package.
 # Versions match uv.lock (dependency group "ui").
-streamlit==1.67.0
+streamlit==1.68.0
 httpx==0.28.1
 # OpenID Connect sign-in (st.login) with the company identity provider.
 authlib==1.9.12
