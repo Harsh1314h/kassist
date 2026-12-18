@@ -162,14 +162,8 @@ jobs:
         with:
           path: models
           key: fastembed-${{ hashFiles('src/kassist/core/config.py') }}
-      - name: Start the demo backend and index the demo corpus
-        run: |
-          PYTHONPATH=src:ui /tmp/demo/bin/python -c "
-          import demo
-          backend = demo.start()
-          assert len(backend.documents) == 7 and set(backend.keys) == {'user', 'hr'}
-          print('demo backend OK:', backend.url)
-          "
+      - name: Start the demo backend (twice, as after an update) and check roles
+        run: PYTHONPATH=src:ui /tmp/demo/bin/python demo/check_backend.py
 
   secret-scan:
     runs-on: ubuntu-latest

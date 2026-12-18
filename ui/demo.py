@@ -89,7 +89,14 @@ def enabled() -> bool:
 
 
 def _configure_environment(workdir: Path) -> None:
-    """Demo settings, unless the host already set them (e.g. in Streamlit secrets)."""
+    """Demo settings, unless the host already set them (e.g. in Streamlit secrets).
+
+    The database and upload paths belong to this start only and are always replaced:
+    a backend started again in the same process (after a code update) must not reuse
+    the previous one's database, whose "already indexed" records would leave the new,
+    empty search index empty."""
+    os.environ["POSTGRES_DSN"] = f"sqlite+aiosqlite:///{(workdir / 'kassist.db').as_posix()}"
+    os.environ["INGEST_UPLOAD_DIR"] = str(workdir / "uploads")
     defaults = {
         "APP_ENV": "prod",  # no interactive API docs
         "AUTH_MODE": "api_key",
@@ -98,8 +105,6 @@ def _configure_environment(workdir: Path) -> None:
         "GROQ_MODEL": "qwen/qwen3.8-27b",
         "LLM_FALLBACK_PROVIDERS": "groq:openai/gpt-oss-120b",
         "LLM_TOKENS_PER_MINUTE": "7000",
-        "POSTGRES_DSN": f"sqlite+aiosqlite:///{(workdir / 'kassist.db').as_posix()}",
-        "INGEST_UPLOAD_DIR": str(workdir / "uploads"),
         "INGEST_WORKER_IN_API": "false",
         "INGEST_PARSE_TIMEOUT_S": "0",  # the fixed sample corpus is trusted
         "EMBED_CACHE_DIR": str(Path(tempfile.gettempdir()) / "kassist-models"),
@@ -201,10 +206,12 @@ def start() -> DemoBackend:
         documents = []
         for folder, groups in ((SAMPLES, None), (HR_ONLY, ["hr"])):
             for path in sorted(p for p in folder.iterdir() if p.is_file()):
+                # force=True: this search index is new and empty, whatever the
+                # database believes has been indexed before.
                 result = await services.ingestion.ingest(
-                    path.read_bytes(), path.name, groups, uploaded_by="demo"
+                    path.read_bytes(), path.name, groups, uploaded_by="demo", force=True
                 )
-                if result.error:
+                if result.error or result.chunk_count == 0:
                     raise RuntimeError(f"Could not index {path.name}: {result.error}")
                 documents.append(
                     {
