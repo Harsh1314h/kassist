@@ -6,8 +6,9 @@ says so instead of guessing. Built for internal use: company sign-in, document-l
 access control, guardrails against manipulation and data leaks, an audit trail, and
 quality measured automatically on every change.
 
-> **▶ Try it live: <https://kassist-demo.streamlit.app>** — sign in with one click as a
-> staff member or as HR and ask about a fictional company's documents. No account needed.
+> **▶ Try it live: <https://kassist-demo.streamlit.app>** — sign in with one click as
+> **User** or **HR** and ask about a fictional company's documents; the HR-only questions
+> are refused for User and answered for HR. No account needed.
 > (If it has been idle, click *"Yes, get this app back up"* and give it about a minute.)
 
 ![An answer with its verified source](docs/images/ask.jpg)

@@ -346,14 +346,16 @@ def ask(question: str) -> None:
 
 
 def suggested_questions() -> str | None:
-    """Demo only: one-click questions that show each capability."""
+    """Demo only: one-click questions, grouped by who may get an answer."""
     picked: str | None = None
     with st.expander(
         "Try these questions", icon=":material/lightbulb:", expanded=not st.session_state.messages
     ):
-        for i, (label, question) in enumerate(demo.SUGGESTED):
-            if st.button(f"**{label}** — {question}", key=f"suggest-{i}"):
-                picked = question
+        for group, (title, questions) in demo.SUGGESTED.items():
+            st.markdown(f"**{title}**")
+            for i, (label, question) in enumerate(questions):
+                if st.button(f"**{label}** — {question}", key=f"suggest-{group}-{i}"):
+                    picked = question
     return picked
 
 
@@ -362,7 +364,7 @@ def chat_page() -> None:
     if not st.session_state.me:
         if DEMO:
             st.info(
-                "Choose **Ravi (Staff)** or **Asha (HR)** in the sidebar to start. "
+                "Choose **User** or **HR** in the sidebar to start. "
                 "This demo answers from a fictional company's documents — see "
                 "*About this demo*.",
                 icon=":material/person:",
@@ -401,7 +403,8 @@ def about_page() -> None:
         "- **It refuses instead of guessing** when the documents don't cover a question "
         "(try *What is the company's dress code?*).\n"
         "- **Access control:** the salary bands document is readable only by HR. Ask about "
-        "salary bands as **Ravi (Staff)**, then as **Asha (HR)**.\n"
+        "salary bands as **User**, then as **HR** — the *HR only* questions are refused "
+        "for User and answered for HR.\n"
         "- **Guardrails:** attempts to manipulate the assistant are blocked; personal data "
         "is masked before it reaches the AI model.\n"
         "- **Follow-up questions** use the conversation (*…and who approves it?*)."

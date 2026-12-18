@@ -167,7 +167,7 @@ jobs:
           PYTHONPATH=src:ui /tmp/demo/bin/python -c "
           import demo
           backend = demo.start()
-          assert len(backend.documents) == 7 and set(backend.keys) == {'staff', 'hr'}
+          assert len(backend.documents) == 7 and set(backend.keys) == {'user', 'hr'}
           print('demo backend OK:', backend.url)
           "
 

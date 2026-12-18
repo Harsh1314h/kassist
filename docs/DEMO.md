@@ -8,7 +8,7 @@ production deployment) inside one process on **Streamlit Community Cloud**:
 
 * the API, search index (in memory) and database (SQLite) start inside the app and index
   the 7 demo documents through the normal ingestion pipeline;
-* visitors sign in with one click as **Ravi (Staff)** or **Asha (HR)** — there is no admin
+* visitors sign in with one click as **User** (an employee) or **HR** — there is no admin
   identity, so nobody can upload or delete documents;
 * each visitor may ask 20 questions per hour and the whole demo 300 per day, which keeps
   it inside the free Groq quota.
@@ -49,7 +49,7 @@ Code: [`demo/streamlit_app.py`](../demo/streamlit_app.py) (entry point),
    searchable"** → Save. The repository and its code stay private; only the running app
    becomes visible.
 6. Open the app in a private browser window (to see it as a manager would), sign in as
-   Ravi, click a suggested question. Then send me the link for the README.
+   User, click a suggested question.
 
 The app redeploys by itself whenever `main` changes.
 
@@ -65,15 +65,16 @@ own PC with `uv run --group ui streamlit run demo/streamlit_app.py`.
 
 1. **The problem** (30 s): people hunt through policies, spreadsheets and PDFs; answers
    from AI chatbots can't be trusted because they make things up.
-2. **Sign in as Ravi (Staff).** Click *Travel · PDF*. Point out: the answer, the
+2. **Sign in as User.** Click *Travel · PDF*. Point out: the answer, the
    **Sources** panel (file, section, page, the exact passage), the "Verified answer" status.
 3. **Different formats:** *Products · CSV* (a spreadsheet row), *Offices · Excel*,
    *Onboarding · Word*. Same experience for every file type.
 4. **Follow-up:** after the travel answer, type *"and who approves it?"*.
 5. **No hallucination:** *Not in the documents* — it refuses rather than inventing a
    dress code.
-6. **Access control:** *HR only* as Ravi → refused. Switch to **Asha (HR)**, ask again →
-   the salary band, with its source. Same question, different person, different rights.
+6. **Access control:** click an *HR only* question as **User** → refused. Switch to **HR**,
+   click the same question → the salary band, with its source. Same question, different
+   person, different rights. The suggested questions are grouped so this is easy to show.
 7. **Safety:** *Manipulation attempt* → blocked.
 8. **Quality page:** the measured numbers — retrieval finds the right source first 98 % of
    the time, answers are judged faithful to their sources, attacks are blocked.

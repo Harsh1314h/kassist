@@ -5,8 +5,9 @@ own documents — policies, handbooks, price lists, spreadsheets — and shows t
 for every answer. When the documents don't contain the answer, it says so instead of
 guessing.
 
-**Try it yourself:** <https://kassist-demo.streamlit.app> — one click to sign in as a staff
-member or as HR, then ask about the fictional demo company's policies, products and offices.
+**Try it yourself:** <https://kassist-demo.streamlit.app> — one click to sign in as **User**
+or **HR**, then ask about the fictional demo company's policies, products and offices. The
+HR-only questions show access control: refused for User, answered for HR.
 
 ![Answer with its source](images/ask.jpg)
 

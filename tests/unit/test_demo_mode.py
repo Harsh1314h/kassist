@@ -33,4 +33,12 @@ def test_demo_only_loads_the_fictional_corpus() -> None:
     names = {p.name for p in demo.SAMPLES.iterdir()} | {p.name for p in demo.HR_ONLY.iterdir()}
     assert "salary_bands.md" in names
     assert len(names) == 7
-    assert set(demo.PERSONAS) == {"staff", "hr"}  # no admin identity in the public demo
+    assert set(demo.PERSONAS) == {"user", "hr"}  # no admin identity in the public demo
+
+
+def test_suggested_questions_cover_both_roles_and_safety() -> None:
+    assert set(demo.SUGGESTED) == {"everyone", "hr", "safety"}
+    hr_questions = [q for _, q in demo.SUGGESTED["hr"][1]]
+    assert len(hr_questions) >= 3
+    everyone = " ".join(q for _, q in demo.SUGGESTED["everyone"][1]).lower()
+    assert "salary" not in everyone  # salary questions belong to the HR group only
