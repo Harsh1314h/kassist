@@ -42,3 +42,14 @@ def test_suggested_questions_cover_both_roles_and_safety() -> None:
     assert len(hr_questions) >= 3
     everyone = " ".join(q for _, q in demo.SUGGESTED["everyone"][1]).lower()
     assert "salary" not in everyone  # salary questions belong to the HR group only
+
+
+def test_large_corpus_questions_are_offered_by_collection() -> None:
+    picked = demo.large_questions()
+    assert {"support", "catalog", "contract", "project", "manual", "hr"} <= set(picked)
+    groups = demo.suggested_groups()
+    assert next(iter(groups)) == "everyone"
+    assert list(groups)[-1] == "safety"
+    if demo.INDEX_ARCHIVE.exists():
+        assert "large" in groups
+        assert len(groups["hr"][1]) > len(demo.SUGGESTED["hr"][1])  # large HR question added

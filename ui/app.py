@@ -182,6 +182,12 @@ def demo_sidebar() -> dict[str, Any] | None:
             "Answers from a **fictional company's** documents, with sources. "
             "Choose who you are — each sees only the documents their groups allow."
         )
+        if BACKEND.stats.get("documents"):
+            st.caption(
+                f":material/library_books: Knowledge base: "
+                f"**{int(BACKEND.stats['documents']):,} documents**, "
+                f"{int(BACKEND.stats['chunks']):,} searchable passages"
+            )
         for persona, (name, _groups, what) in demo.PERSONAS.items():
             current = st.session_state.api_key == BACKEND.keys[persona]
             st.button(
@@ -307,8 +313,29 @@ def render_answer(msg: dict[str, Any]) -> None:
                 st.toast("Thanks — feedback recorded.")
             except ApiError as exc:
                 st.toast(f"Feedback failed: {exc.detail}")
+    timings = data.get("timings_ms") or {}
+    if timings.get("total_ms"):
+        st.caption(timing_line(timings))
     if data.get("trace_id"):
         st.caption(f"trace `{data['trace_id'][:16]}`")
+
+
+def timing_line(timings: dict[str, float]) -> str:
+    """Where the time went, e.g. 'searched 3,000 passages · search 14 ms · …'."""
+    scope = ""
+    if DEMO and BACKEND.stats.get("chunks"):
+        scope = (
+            f"searched {int(BACKEND.stats['chunks']):,} passages in "
+            f"{int(BACKEND.stats['documents']):,} documents · "
+        )
+    search = timings.get("embed_ms", 0) + timings.get("search_ms", 0)
+    parts = [f"search {search:.0f} ms"]
+    if "rerank_ms" in timings:
+        parts.append(f"ranking {timings['rerank_ms']:.0f} ms")
+    if "generate_ms" in timings:
+        parts.append(f"writing {timings['generate_ms'] / 1000:.1f} s")
+    parts.append(f"total {timings['total_ms'] / 1000:.1f} s")
+    return ":material/timer: " + scope + " · ".join(parts)
 
 
 def history_payload() -> list[dict[str, str]]:
@@ -374,7 +401,7 @@ def suggested_questions() -> str | None:
     with st.expander(
         "Try these questions", icon=":material/lightbulb:", expanded=not st.session_state.messages
     ):
-        for group, (title, questions) in demo.SUGGESTED.items():
+        for group, (title, questions) in demo.suggested_groups().items():
             st.markdown(f"**{title}**")
             for i, (label, question) in enumerate(questions):
                 if st.button(f"**{label}** — {question}", key=f"suggest-{group}-{i}"):
@@ -433,7 +460,21 @@ def about_page() -> None:
         "- **Follow-up questions** use the conversation (*…and who approves it?*)."
     )
     st.subheader("The documents")
-    st.dataframe(BACKEND.documents, hide_index=True, use_container_width=True)
+    stats = BACKEND.stats
+    cols = st.columns(3)
+    cols[0].metric("Documents", f"{int(stats.get('documents', len(BACKEND.documents))):,}")
+    cols[1].metric("Searchable passages", f"{int(stats.get('chunks', 0)):,}")
+    cols[2].metric("HR-only documents", f"{int(stats.get('hr_only_documents', 1)):,}")
+    if stats.get("formats"):
+        st.caption(
+            "Formats: "
+            + " · ".join(f"{fmt} {n:,}" for fmt, n in stats["formats"].items())
+            + ". Generated for this demo (scripts/build_large_corpus.py): a 3,000-row product "
+            "catalogue, support articles, project reports, vendor contracts, operating "
+            "manuals, meeting minutes, an office directory and HR-only compensation bands."
+        )
+    with st.expander(f"All {len(BACKEND.documents):,} documents"):
+        st.dataframe(BACKEND.documents, hide_index=True, use_container_width=True)
     st.subheader("Measured accuracy")
     st.markdown(
         "See the **Quality** page: results of the automatic evaluation on 73 questions "
@@ -574,6 +615,22 @@ def quality_page() -> None:
         st.caption(
             "Attack detection is 100% on the development attacks the patterns were tuned on, "
             "and **75% on a held-out set of unseen attacks** — the honest number (ADR-0008)."
+        )
+    large = _latest("reports/large*.json")
+    if large and "retrieval" in large.get("metrics", {}):
+        r = large["metrics"]["retrieval"]
+        st.subheader("Retrieval at scale (about 1,150 documents)")
+        cols = st.columns(5)
+        cols[0].metric("Right document first", pct(r["hit_at_1"]))
+        cols[1].metric("Exact fact retrieved", pct(r["context_fact_recall"]))
+        cols[2].metric("Off-topic refused", pct(r["gate_off_topic_refusal"]))
+        cols[3].metric("Wrongly refused", pct(r["gate_false_refusal"]))
+        cols[4].metric("Search time (median)", f"{r['latency_p50_ms'] / 1000:.1f} s")
+        st.caption(
+            f"{int(r['n'])} questions with known answers over the generated corpus "
+            "(eval/datasets/large_v1.jsonl). Each names a specific product, error code, "
+            "vendor, project, office or meeting — so they test finding the one right passage "
+            "among thousands, not ambiguous wording."
         )
     if answers:
         a = answers["metrics"]["answers"]

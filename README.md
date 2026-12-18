@@ -7,8 +7,9 @@ access control, guardrails against manipulation and data leaks, an audit trail, 
 quality measured automatically on every change.
 
 > **▶ Try it live: <https://kassist-demo.streamlit.app>** — sign in with one click as
-> **User** or **HR** and ask about a fictional company's documents; the HR-only questions
-> are refused for User and answered for HR. No account needed.
+> **User** or **HR** and ask about a fictional company's **~1,150 documents** (catalogue,
+> support articles, contracts, reports, manuals, minutes); the HR-only questions are
+> refused for User and answered for HR. No account needed.
 > (If it has been idle, click *"Yes, get this app back up"* and give it about a minute.)
 
 ![An answer with its verified source](docs/images/ask.jpg)
@@ -47,6 +48,11 @@ six formats (details and caveats below):
 | Finds the right source first | Correct outcome (answer or refuse) | Citations accurate | Faithful to sources | Attacks handled |
 |---|---|---|---|---|
 | 98.2 % | 98.6 % | 100 % | 100 % | 8/8 dev · 75 % unseen |
+
+**At scale** — 188 known-answer questions over a generated corpus of about 1,150 documents
+(6,424 passages; [docs/DEMO.md](docs/DEMO.md)): the right document ranked first **100 %**,
+the exact fact handed to the model **100 %**, off-topic questions refused **100 %**, median
+search-and-rank time under a second on a laptop CPU.
 
 A change that lowers retrieval quality or guardrail detection fails the build.
 

@@ -90,6 +90,10 @@ class QdrantChunkStore:
                     f"(expected dense size {dense_dimension}). Changing the embedding model "
                     "requires a new collection and a re-index."
                 )
+            if "text" not in (info.payload_schema or {}):
+                # Collections created before identifier search existed. (Without the
+                # index, Qdrant still answers text matches, as a slower substring scan.)
+                await self._create_text_index()
         else:
             await self._client.create_collection(
                 self._collection,
@@ -112,6 +116,7 @@ class QdrantChunkStore:
                 await self._client.create_payload_index(
                     self._collection, field, models.PayloadSchemaType.INTEGER
                 )
+            await self._create_text_index()
             log.info("qdrant.collection.created", collection=self._collection, dim=dense_dimension)
         self._ready = True
 
@@ -230,6 +235,38 @@ class QdrantChunkStore:
         return [
             SearchHit(chunk_id=str(p.id), score=float(p.score), payload=dict(p.payload or {}))
             for p in result.points
+        ]
+
+    async def _create_text_index(self) -> None:
+        """Full-text index on the chunk text, for exact identifier lookups (text_match).
+        Idempotent; also added to collections created before it existed."""
+        await self._client.create_payload_index(
+            self._collection,
+            "text",
+            models.TextIndexParams(
+                type=models.TextIndexType.TEXT,
+                tokenizer=models.TokenizerType.WORD,
+                lowercase=True,
+            ),
+        )
+
+    async def text_match(self, phrase: str, *, flt: models.Filter, limit: int) -> list[SearchHit]:
+        """Chunks whose text contains `phrase` (every token of it), within `flt`.
+
+        Embeddings and BM25 both blur codes such as `OX-NET-2301` or `E-8011`: the dense
+        model treats them as noise and BM25 splits them into common pieces ("ox", "net").
+        A literal match finds the one table row or article that names the code."""
+        if not await self._client.collection_exists(self._collection):
+            return []
+        condition = models.FieldCondition(key="text", match=models.MatchText(text=phrase))
+        points, _ = await self._client.scroll(
+            self._collection,
+            scroll_filter=models.Filter(must=[flt, condition]),
+            limit=limit,
+            with_payload=True,
+        )
+        return [
+            SearchHit(chunk_id=str(p.id), score=0.0, payload=dict(p.payload or {})) for p in points
         ]
 
     async def close(self) -> None:

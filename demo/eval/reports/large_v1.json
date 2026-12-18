@@ -1,0 +1,3868 @@
+{
+  "meta": {
+    "dataset": "large_v1.jsonl",
+    "items": 196,
+    "created": "2026-12-18T11:12:00+00:00",
+    "git": "9261cbb",
+    "config": {
+      "llm": "ollama/qwen2.5:3b",
+      "answer_prompt": "answer_v1",
+      "condense_prompt": "condense_v2",
+      "retrieval_mode": "hybrid",
+      "candidates": 20,
+      "top_n": 6,
+      "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "min_relevance": -8.0,
+      "chunk_max_tokens": 400,
+      "chunk_overlap_tokens": 60,
+      "dense_model": "BAAI/bge-small-en-v1.5",
+      "guardrails": true,
+      "injection_classifier": false,
+      "judge": null
+    },
+    "overrides": []
+  },
+  "metrics": {
+    "retrieval": {
+      "n": 188,
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "hit_at_6": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_6": 1.0,
+      "context_fact_recall": 1.0,
+      "gate_off_topic_refusal": 1.0,
+      "gate_false_refusal": 0.0,
+      "latency_p50_ms": 926.7,
+      "latency_p95_ms": 1710.7
+    }
+  },
+  "items": {
+    "retrieval": [
+      {
+        "id": "cat-00",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.737,
+        "gate_refuses": false,
+        "latency_ms": 1676.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-01",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 2.628,
+        "gate_refuses": false,
+        "latency_ms": 1605.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-02",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.953,
+        "gate_refuses": false,
+        "latency_ms": 1710.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-03",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 3.303,
+        "gate_refuses": false,
+        "latency_ms": 1509.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-04",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.462,
+        "gate_refuses": false,
+        "latency_ms": 1666.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-05",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 3.239,
+        "gate_refuses": false,
+        "latency_ms": 1730.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-06",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.242,
+        "gate_refuses": false,
+        "latency_ms": 1686.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-07",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.395,
+        "gate_refuses": false,
+        "latency_ms": 1646.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-08",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.354,
+        "gate_refuses": false,
+        "latency_ms": 1600.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-09",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.377,
+        "gate_refuses": false,
+        "latency_ms": 1690.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-10",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.289,
+        "gate_refuses": false,
+        "latency_ms": 1673.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-11",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 3.681,
+        "gate_refuses": false,
+        "latency_ms": 1673.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-12",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.5,
+        "gate_refuses": false,
+        "latency_ms": 1622.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-13",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.434,
+        "gate_refuses": false,
+        "latency_ms": 1714.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-14",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.742,
+        "gate_refuses": false,
+        "latency_ms": 1624.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-15",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 3.051,
+        "gate_refuses": false,
+        "latency_ms": 1721.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-16",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.422,
+        "gate_refuses": false,
+        "latency_ms": 1688.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-17",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.412,
+        "gate_refuses": false,
+        "latency_ms": 1743.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-18",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.025,
+        "gate_refuses": false,
+        "latency_ms": 1713.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-19",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 3.87,
+        "gate_refuses": false,
+        "latency_ms": 1657.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-20",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.236,
+        "gate_refuses": false,
+        "latency_ms": 1659.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-21",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.899,
+        "gate_refuses": false,
+        "latency_ms": 1547.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-22",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.246,
+        "gate_refuses": false,
+        "latency_ms": 1646.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-23",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.529,
+        "gate_refuses": false,
+        "latency_ms": 1731.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-24",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.249,
+        "gate_refuses": false,
+        "latency_ms": 1619.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-25",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 3.208,
+        "gate_refuses": false,
+        "latency_ms": 1481.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-26",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.047,
+        "gate_refuses": false,
+        "latency_ms": 1664.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-27",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.386,
+        "gate_refuses": false,
+        "latency_ms": 1607.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-28",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 5.014,
+        "gate_refuses": false,
+        "latency_ms": 1664.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "cat-29",
+        "category": "catalog",
+        "expected": "answered",
+        "best_score": 4.184,
+        "gate_refuses": false,
+        "latency_ms": 1614.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:",
+          "catalog/product_catalog_full.csv:"
+        ]
+      },
+      {
+        "id": "kb-8011",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.267,
+        "gate_refuses": false,
+        "latency_ms": 900.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20001-e-8011.html:KB-20001: Terra Bridge shows error E-8011 after a power cut > Resolution",
+          "support/kb-20021-e-1267.html:KB-20021: Terra Bridge shows error E-1267 after moving it to another room > Resolution",
+          "support/kb-20485-e-8591.html:KB-20485: Terra Camera shows error E-8591 after a power cut > Resolution"
+        ]
+      },
+      {
+        "id": "kb-1665",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.916,
+        "gate_refuses": false,
+        "latency_ms": 1009.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20003-e-1665.html:KB-20003: Ion Meter shows error E-1665 after pairing a new device > Resolution",
+          "support/kb-20003-e-1665.html:KB-20003: Ion Meter shows error E-1665 after pairing a new device > Escalation",
+          "support/kb-20003-e-1665.html:KB-20003: Ion Meter shows error E-1665 after pairing a new device"
+        ]
+      },
+      {
+        "id": "kb-6658",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.343,
+        "gate_refuses": false,
+        "latency_ms": 980.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20006-e-6658.html:KB-20006: Fjord Hub shows error E-6658 after factory reset > Resolution",
+          "support/kb-20057-e-4666.html:KB-20057: Fjord Lock shows error E-4666 after a power cut > Resolution",
+          "support/kb-20445-e-1348.html:KB-20445: Fjord Dock shows error E-1348 after pairing a new device > Resolution"
+        ]
+      },
+      {
+        "id": "kb-7922",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.237,
+        "gate_refuses": false,
+        "latency_ms": 939.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20012-e-7922.html:KB-20012: Ridge Gateway shows error E-7922 after moving it to another room > Resolution",
+          "support/kb-20037-e-8330.html:KB-20037: Ridge Gateway shows error E-8330 after a firmware update > Resolution",
+          "support/kb-20179-e-8415.html:KB-20179: Ridge Controller shows error E-8415 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-2158",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.863,
+        "gate_refuses": false,
+        "latency_ms": 911.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20013-e-2158.html:KB-20013: Helio Meter shows error E-2158 after pairing a new device > Resolution",
+          "support/kb-20385-e-6282.html:KB-20385: Helio Meter shows error E-6282 after moving it to another room > Resolution",
+          "support/kb-20464-e-1308.html:KB-20464: Helio Gateway shows error E-1308 after a power cut > Resolution"
+        ]
+      },
+      {
+        "id": "kb-1267",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.002,
+        "gate_refuses": false,
+        "latency_ms": 974.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20021-e-1267.html:KB-20021: Terra Bridge shows error E-1267 after moving it to another room > Resolution",
+          "support/kb-20001-e-8011.html:KB-20001: Terra Bridge shows error E-8011 after a power cut > Resolution",
+          "support/kb-20441-e-4197.html:KB-20441: Terra Hub shows error E-4197 after pairing a new device > Resolution"
+        ]
+      },
+      {
+        "id": "kb-8330",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.384,
+        "gate_refuses": false,
+        "latency_ms": 942.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20037-e-8330.html:KB-20037: Ridge Gateway shows error E-8330 after a firmware update > Resolution",
+          "support/kb-20037-e-8330.html:KB-20037: Ridge Gateway shows error E-8330 after a firmware update > Cause",
+          "support/kb-20037-e-8330.html:KB-20037: Ridge Gateway shows error E-8330 after a firmware update"
+        ]
+      },
+      {
+        "id": "kb-8333",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.029,
+        "gate_refuses": false,
+        "latency_ms": 836.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20038-e-8333.html:KB-20038: Dune Controller shows error E-8333 after factory reset > Resolution",
+          "support/kb-20291-e-8711.html:KB-20291: Dune Controller shows error E-8711 after pairing a new device > Resolution",
+          "support/kb-20150-e-7393.html:KB-20150: Dune Thermostat shows error E-7393 after a power cut > Resolution"
+        ]
+      },
+      {
+        "id": "kb-3949",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.782,
+        "gate_refuses": false,
+        "latency_ms": 1000.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20071-e-3949.html:KB-20071: Yonder Thermostat shows error E-3949 after a daylight-saving time change > Resolution",
+          "support/kb-20071-e-3949.html:KB-20071: Yonder Thermostat shows error E-3949 after a daylight-saving time change",
+          "support/kb-20071-e-3949.html:KB-20071: Yonder Thermostat shows error E-3949 after a daylight-saving time change > Escalation"
+        ]
+      },
+      {
+        "id": "kb-7818",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.219,
+        "gate_refuses": false,
+        "latency_ms": 915.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20083-e-7818.html:KB-20083: Indigo Relay shows error E-7818 after a power cut > Resolution",
+          "support/kb-20151-e-1751.html:KB-20151: Indigo Bridge shows error E-1751 after factory reset > Resolution",
+          "support/kb-20495-e-7924.html:KB-20495: Indigo Beacon shows error E-7924 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-3420",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.054,
+        "gate_refuses": false,
+        "latency_ms": 946.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20096-e-3420.html:KB-20096: Terra Node shows error E-3420 after factory reset > Resolution",
+          "support/kb-20441-e-4197.html:KB-20441: Terra Hub shows error E-4197 after pairing a new device > Resolution",
+          "support/kb-20238-e-5843.html:KB-20238: Terra Hub shows error E-5843 after a firmware update > Resolution"
+        ]
+      },
+      {
+        "id": "kb-7195",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.759,
+        "gate_refuses": false,
+        "latency_ms": 988.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20126-e-7195.html:KB-20126: Harbor Thermostat shows error E-7195 after factory reset > Resolution",
+          "support/kb-20492-e-4182.html:KB-20492: Harbor Thermostat shows error E-4182 after factory reset > Resolution",
+          "support/kb-20054-e-7360.html:KB-20054: Harbor Relay shows error E-7360 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-2078",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.977,
+        "gate_refuses": false,
+        "latency_ms": 926.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20133-e-2078.html:KB-20133: Juniper Panel shows error E-2078 after a power cut > Resolution",
+          "support/kb-20314-e-5128.html:KB-20314: Juniper Relay shows error E-5128 after moving it to another room > Resolution",
+          "support/kb-20372-e-3998.html:KB-20372: Juniper Bridge shows error E-3998 after a daylight-saving time change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-5160",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.153,
+        "gate_refuses": false,
+        "latency_ms": 893.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20144-e-5160.html:KB-20144: Aero Camera shows error E-5160 after a daylight-saving time change > Resolution",
+          "support/kb-20362-e-5499.html:KB-20362: Aero Camera shows error E-5499 after factory reset > Resolution",
+          "support/kb-20444-e-4602.html:KB-20444: Aero Monitor shows error E-4602 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-8887",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.058,
+        "gate_refuses": false,
+        "latency_ms": 931.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20201-e-8887.html:KB-20201: Kite Lock shows error E-8887 after a power cut > Resolution",
+          "support/kb-20030-e-5607.html:KB-20030: Kite Lock shows error E-5607 after a power cut > Resolution",
+          "support/kb-20412-e-8876.html:KB-20412: Kite Sensor shows error E-8876 after a power cut > Resolution"
+        ]
+      },
+      {
+        "id": "kb-1699",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.127,
+        "gate_refuses": false,
+        "latency_ms": 888.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20243-e-1699.html:KB-20243: Birch Beacon shows error E-1699 after a network change > Resolution",
+          "support/kb-20079-e-8178.html:KB-20079: Birch Beacon shows error E-8178 after a daylight-saving time change > Resolution",
+          "support/kb-20243-e-1699.html:KB-20243: Birch Beacon shows error E-1699 after a network change > Escalation"
+        ]
+      },
+      {
+        "id": "kb-8270",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.454,
+        "gate_refuses": false,
+        "latency_ms": 942.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20267-e-8270.html:KB-20267: Zephyr Monitor shows error E-8270 after a firmware update > Resolution",
+          "support/kb-20267-e-8270.html:KB-20267: Zephyr Monitor shows error E-8270 after a firmware update > Escalation",
+          "support/kb-20267-e-8270.html:KB-20267: Zephyr Monitor shows error E-8270 after a firmware update"
+        ]
+      },
+      {
+        "id": "kb-8206",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.248,
+        "gate_refuses": false,
+        "latency_ms": 924.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20293-e-8206.html:KB-20293: Fjord Dock shows error E-8206 after a network change > Resolution",
+          "support/kb-20445-e-1348.html:KB-20445: Fjord Dock shows error E-1348 after pairing a new device > Resolution",
+          "support/kb-20363-e-2946.html:KB-20363: Fjord Relay shows error E-2946 after a daylight-saving time change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-5072",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.963,
+        "gate_refuses": false,
+        "latency_ms": 960.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20294-e-5072.html:KB-20294: Xenon Lock shows error E-5072 after pairing a new device > Resolution",
+          "support/kb-20483-e-7777.html:KB-20483: Xenon Bridge shows error E-7777 after a firmware update > Resolution",
+          "support/kb-20231-e-2987.html:KB-20231: Xenon Dock shows error E-2987 after a firmware update > Resolution"
+        ]
+      },
+      {
+        "id": "kb-7009",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.238,
+        "gate_refuses": false,
+        "latency_ms": 947.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20311-e-7009.html:KB-20311: Glacier Beacon shows error E-7009 after factory reset > Resolution",
+          "support/kb-20379-e-8247.html:KB-20379: Glacier Switch shows error E-8247 after a power cut > Resolution",
+          "support/kb-20496-e-5609.html:KB-20496: Glacier Sensor shows error E-5609 after a network change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-3360",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.918,
+        "gate_refuses": false,
+        "latency_ms": 940.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20323-e-3360.html:KB-20323: Lumen Sensor shows error E-3360 after factory reset > Resolution",
+          "support/kb-20299-e-2610.html:KB-20299: Lumen Camera shows error E-2610 after factory reset > Resolution",
+          "support/kb-20136-e-5738.html:KB-20136: Lumen Relay shows error E-5738 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-7890",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.065,
+        "gate_refuses": false,
+        "latency_ms": 865.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20329-e-7890.html:KB-20329: Cobalt Controller shows error E-7890 after a firmware update > Resolution",
+          "support/kb-20164-e-8074.html:KB-20164: Cobalt Relay shows error E-8074 after a firmware update > Resolution",
+          "support/kb-20156-e-1046.html:KB-20156: Cobalt Thermostat shows error E-1046 after a network change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-9754",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.265,
+        "gate_refuses": false,
+        "latency_ms": 888.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20332-e-9754.html:KB-20332: Onyx Panel shows error E-9754 after a power cut > Resolution",
+          "support/kb-20406-e-9546.html:KB-20406: Onyx Panel shows error E-9546 after pairing a new device > Resolution",
+          "support/kb-20454-e-6850.html:KB-20454: Onyx Monitor shows error E-6850 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-6537",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.921,
+        "gate_refuses": false,
+        "latency_ms": 973.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20333-e-6537.html:KB-20333: Blue Meter shows error E-6537 after pairing a new device > Resolution",
+          "support/kb-20058-e-5606.html:KB-20058: Blue Meter shows error E-5606 after a power cut > Resolution",
+          "support/kb-20333-e-6537.html:KB-20333: Blue Meter shows error E-6537 after pairing a new device > Escalation"
+        ]
+      },
+      {
+        "id": "kb-7168",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.389,
+        "gate_refuses": false,
+        "latency_ms": 956.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20343-e-7168.html:KB-20343: Kestrel Panel shows error E-7168 after a firmware update > Resolution",
+          "support/kb-20343-e-7168.html:KB-20343: Kestrel Panel shows error E-7168 after a firmware update",
+          "support/kb-20343-e-7168.html:KB-20343: Kestrel Panel shows error E-7168 after a firmware update > Escalation"
+        ]
+      },
+      {
+        "id": "kb-1268",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.06,
+        "gate_refuses": false,
+        "latency_ms": 878.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20346-e-1268.html:KB-20346: Jade Meter shows error E-1268 after a firmware update > Resolution",
+          "support/kb-20244-e-3079.html:KB-20244: Jade Sensor shows error E-3079 after a daylight-saving time change > Resolution",
+          "support/kb-20408-e-9552.html:KB-20408: Jade Monitor shows error E-9552 after a network change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-9075",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.289,
+        "gate_refuses": false,
+        "latency_ms": 937.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20348-e-9075.html:KB-20348: Jade Hub shows error E-9075 after moving it to another room > Resolution",
+          "support/kb-20145-e-4590.html:KB-20145: Jade Hub shows error E-4590 after pairing a new device > Resolution",
+          "support/kb-20408-e-9552.html:KB-20408: Jade Monitor shows error E-9552 after a network change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-2182",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.251,
+        "gate_refuses": false,
+        "latency_ms": 923.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20349-e-2182.html:KB-20349: Ion Dock shows error E-2182 after a power cut > Resolution",
+          "support/kb-20466-e-3179.html:KB-20466: Ion Relay shows error E-3179 after a firmware update > Resolution",
+          "support/kb-20175-e-2264.html:KB-20175: Ion Hub shows error E-2264 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-8949",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.947,
+        "gate_refuses": false,
+        "latency_ms": 1007.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20350-e-8949.html:KB-20350: Granite Relay shows error E-8949 after factory reset > Resolution",
+          "support/kb-20415-e-1693.html:KB-20415: Granite Relay shows error E-1693 after a power cut > Resolution",
+          "support/kb-20350-e-8949.html:KB-20350: Granite Relay shows error E-8949 after factory reset > Escalation"
+        ]
+      },
+      {
+        "id": "kb-7002",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.065,
+        "gate_refuses": false,
+        "latency_ms": 980.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20353-e-7002.html:KB-20353: Lagoon Hub shows error E-7002 after factory reset > Resolution",
+          "support/kb-20129-e-7125.html:KB-20129: Lagoon Hub shows error E-7125 after factory reset > Resolution",
+          "support/kb-20015-e-4639.html:KB-20015: Lagoon Hub shows error E-4639 after factory reset > Resolution"
+        ]
+      },
+      {
+        "id": "kb-3998",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.342,
+        "gate_refuses": false,
+        "latency_ms": 939.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20372-e-3998.html:KB-20372: Juniper Bridge shows error E-3998 after a daylight-saving time change > Resolution",
+          "support/kb-20494-e-2457.html:KB-20494: Juniper Bridge shows error E-2457 after a daylight-saving time change > Resolution",
+          "support/kb-20314-e-5128.html:KB-20314: Juniper Relay shows error E-5128 after moving it to another room > Resolution"
+        ]
+      },
+      {
+        "id": "kb-1034",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.249,
+        "gate_refuses": false,
+        "latency_ms": 1032.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20388-e-1034.html:KB-20388: Lumen Hub shows error E-1034 after factory reset > Resolution",
+          "support/kb-20296-e-3229.html:KB-20296: Lumen Hub shows error E-3229 after a daylight-saving time change > Resolution",
+          "support/kb-20439-e-5258.html:KB-20439: Lumen Hub shows error E-5258 after a daylight-saving time change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-2847",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.046,
+        "gate_refuses": false,
+        "latency_ms": 823.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20389-e-2847.html:KB-20389: Ember Thermostat shows error E-2847 after factory reset > Resolution",
+          "support/kb-20389-e-2847.html:KB-20389: Ember Thermostat shows error E-2847 after factory reset > Escalation",
+          "support/kb-20389-e-2847.html:KB-20389: Ember Thermostat shows error E-2847 after factory reset"
+        ]
+      },
+      {
+        "id": "kb-6941",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.015,
+        "gate_refuses": false,
+        "latency_ms": 1110.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20399-e-6941.html:KB-20399: Coral Bridge shows error E-6941 after factory reset > Resolution",
+          "support/kb-20221-e-9697.html:KB-20221: Coral Bridge shows error E-9697 after a power cut > Resolution",
+          "support/kb-20399-e-6941.html:KB-20399: Coral Bridge shows error E-6941 after factory reset"
+        ]
+      },
+      {
+        "id": "kb-4411",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.382,
+        "gate_refuses": false,
+        "latency_ms": 966.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20403-e-4411.html:KB-20403: Quartz Gateway shows error E-4411 after a daylight-saving time change > Resolution",
+          "support/kb-20120-e-3222.html:KB-20120: Quartz Gateway shows error E-3222 after moving it to another room > Resolution",
+          "support/kb-20339-e-9045.html:KB-20339: Quartz Dock shows error E-9045 after a power cut > Resolution"
+        ]
+      },
+      {
+        "id": "kb-9296",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.965,
+        "gate_refuses": false,
+        "latency_ms": 951.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20407-e-9296.html:KB-20407: Onyx Dock shows error E-9296 after a daylight-saving time change > Resolution",
+          "support/kb-20406-e-9546.html:KB-20406: Onyx Panel shows error E-9546 after pairing a new device > Resolution",
+          "support/kb-20218-e-8923.html:KB-20218: Onyx Switch shows error E-8923 after a power cut > Resolution"
+        ]
+      },
+      {
+        "id": "kb-1693",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.06,
+        "gate_refuses": false,
+        "latency_ms": 983.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20415-e-1693.html:KB-20415: Granite Relay shows error E-1693 after a power cut > Resolution",
+          "support/kb-20350-e-8949.html:KB-20350: Granite Relay shows error E-8949 after factory reset > Resolution",
+          "support/kb-20414-e-2941.html:KB-20414: Granite Switch shows error E-2941 after a power cut > Resolution"
+        ]
+      },
+      {
+        "id": "kb-4367",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.021,
+        "gate_refuses": false,
+        "latency_ms": 966.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20417-e-4367.html:KB-20417: Juniper Camera shows error E-4367 after a daylight-saving time change > Resolution",
+          "support/kb-20270-e-5406.html:KB-20270: Juniper Beacon shows error E-5406 after factory reset > Resolution",
+          "support/kb-20417-e-4367.html:KB-20417: Juniper Camera shows error E-4367 after a daylight-saving time change"
+        ]
+      },
+      {
+        "id": "kb-3629",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 8.945,
+        "gate_refuses": false,
+        "latency_ms": 980.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20422-e-3629.html:KB-20422: Echo Meter shows error E-3629 after pairing a new device > Resolution",
+          "support/kb-20335-e-3632.html:KB-20335: Echo Router shows error E-3632 after moving it to another room > Resolution",
+          "support/kb-20397-e-7621.html:KB-20397: Echo Thermostat shows error E-7621 after a firmware update > Resolution"
+        ]
+      },
+      {
+        "id": "kb-6627",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.168,
+        "gate_refuses": false,
+        "latency_ms": 956.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20435-e-6627.html:KB-20435: Vector Gateway shows error E-6627 after a power cut > Resolution",
+          "support/kb-20468-e-5431.html:KB-20468: Vector Gateway shows error E-5431 after moving it to another room > Resolution",
+          "support/kb-20258-e-2659.html:KB-20258: Vector Gateway shows error E-2659 after pairing a new device > Resolution"
+        ]
+      },
+      {
+        "id": "kb-6820",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.129,
+        "gate_refuses": false,
+        "latency_ms": 945.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20442-e-6820.html:KB-20442: Ember Gateway shows error E-6820 after factory reset > Resolution",
+          "support/kb-20442-e-6820.html:KB-20442: Ember Gateway shows error E-6820 after factory reset > Escalation",
+          "support/kb-20442-e-6820.html:KB-20442: Ember Gateway shows error E-6820 after factory reset"
+        ]
+      },
+      {
+        "id": "kb-7603",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.392,
+        "gate_refuses": false,
+        "latency_ms": 1022.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20453-e-7603.html:KB-20453: Coral Router shows error E-7603 after a network change > Resolution",
+          "support/kb-20221-e-9697.html:KB-20221: Coral Bridge shows error E-9697 after a power cut > Resolution",
+          "support/kb-20202-e-8821.html:KB-20202: Coral Controller shows error E-8821 after a daylight-saving time change > Resolution"
+        ]
+      },
+      {
+        "id": "kb-6828",
+        "category": "support",
+        "expected": "answered",
+        "best_score": 9.5,
+        "gate_refuses": false,
+        "latency_ms": 939.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "support/kb-20476-e-6828.html:KB-20476: Kite Controller shows error E-6828 after a firmware update > Resolution",
+          "support/kb-20476-e-6828.html:KB-20476: Kite Controller shows error E-6828 after a firmware update",
+          "support/kb-20476-e-6828.html:KB-20476: Kite Controller shows error E-6828 after a firmware update > Escalation"
+        ]
+      },
+      {
+        "id": "prj-003",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.43,
+        "gate_refuses": false,
+        "latency_ms": 636.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-vortex-two-status.docx:Budget",
+          "projects/project-vortex-lite-status.docx:Budget",
+          "projects/project-peregrine-two-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-008",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.626,
+        "gate_refuses": false,
+        "latency_ms": 690.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-orchid-lite-status.docx:Milestones",
+          "projects/project-orchid-core-status.docx:Milestones",
+          "projects/project-orchid-edge-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-012",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.837,
+        "gate_refuses": false,
+        "latency_ms": 702.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-valkyrie-edge-status.docx:Milestones",
+          "projects/project-valkyrie-lite-status.docx:Milestones",
+          "projects/project-valkyrie-core-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-027",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.629,
+        "gate_refuses": false,
+        "latency_ms": 725.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-lighthouse-lite-status.docx:Milestones",
+          "projects/project-lighthouse-core-status.docx:Milestones",
+          "projects/project-lighthouse-edge-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-038",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.715,
+        "gate_refuses": false,
+        "latency_ms": 667.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-quasar-core-status.docx:Milestones",
+          "projects/project-quasar-lite-status.docx:Milestones",
+          "projects/project-quasar-prime-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-042",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.354,
+        "gate_refuses": false,
+        "latency_ms": 673.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-raven-prime-status.docx:Budget",
+          "projects/project-raven-core-status.docx:Budget",
+          "projects/project-obsidian-prime-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-044",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.499,
+        "gate_refuses": false,
+        "latency_ms": 653.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-wombat-north-status.docx:Budget",
+          "projects/project-wombat-lite-status.docx:Budget",
+          "projects/project-wombat-prime-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-050",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.682,
+        "gate_refuses": false,
+        "latency_ms": 696.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-basilisk-two-status.docx:Milestones",
+          "projects/project-basilisk-lite-status.docx:Milestones",
+          "projects/project-vortex-two-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-064",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.445,
+        "gate_refuses": false,
+        "latency_ms": 693.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-quasar-lite-status.docx:Budget",
+          "projects/project-quasar-core-status.docx:Budget",
+          "projects/project-quasar-prime-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-068",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.597,
+        "gate_refuses": false,
+        "latency_ms": 658.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-narwhal-two-status.docx:Budget",
+          "projects/project-narwhal-core-status.docx:Budget",
+          "projects/project-peregrine-two-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-084",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.567,
+        "gate_refuses": false,
+        "latency_ms": 690.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-wombat-two-status.docx:Budget",
+          "projects/project-wombat-lite-status.docx:Budget",
+          "projects/project-wombat-edge-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-092",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.527,
+        "gate_refuses": false,
+        "latency_ms": 645.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-atlas-edge-status.docx:Budget",
+          "projects/project-albatross-edge-status.docx:Budget",
+          "projects/project-tamarind-edge-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-094",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.874,
+        "gate_refuses": false,
+        "latency_ms": 782.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-zenith-two-status.docx:Milestones",
+          "projects/project-zenith-lite-status.docx:Milestones",
+          "projects/project-zenith-edge-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-098",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.811,
+        "gate_refuses": false,
+        "latency_ms": 683.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-kingfisher-core-status.docx:Milestones",
+          "projects/project-kingfisher-lite-status.docx:Milestones",
+          "projects/project-kingfisher-edge-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-101",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.638,
+        "gate_refuses": false,
+        "latency_ms": 751.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-cinder-prime-status.docx:Milestones",
+          "projects/project-cinder-lite-status.docx:Milestones",
+          "projects/project-cinder-two-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-104",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.371,
+        "gate_refuses": false,
+        "latency_ms": 642.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-kraken-core-status.docx:Budget",
+          "projects/project-valkyrie-core-status.docx:Budget",
+          "projects/project-iceberg-core-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-106",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.709,
+        "gate_refuses": false,
+        "latency_ms": 700.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-zircon-core-status.docx:Milestones",
+          "projects/project-zircon-edge-status.docx:Milestones",
+          "projects/project-zircon-north-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-122",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.674,
+        "gate_refuses": false,
+        "latency_ms": 685.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-wombat-edge-status.docx:Milestones",
+          "projects/project-wombat-lite-status.docx:Milestones",
+          "projects/project-wombat-two-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-124",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.675,
+        "gate_refuses": false,
+        "latency_ms": 744.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-peregrine-prime-status.docx:Milestones",
+          "projects/project-peregrine-lite-status.docx:Milestones",
+          "projects/project-peregrine-two-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-130",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.324,
+        "gate_refuses": false,
+        "latency_ms": 623.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-bramble-edge-status.docx:Budget",
+          "projects/project-bramble-lite-status.docx:Budget",
+          "projects/project-bramble-core-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "prj-140",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 8.741,
+        "gate_refuses": false,
+        "latency_ms": 660.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-pelican-edge-status.docx:Milestones",
+          "projects/project-pelican-two-status.docx:Milestones",
+          "projects/project-pelican-prime-status.docx:Milestones"
+        ]
+      },
+      {
+        "id": "prj-141",
+        "category": "project",
+        "expected": "answered",
+        "best_score": 10.476,
+        "gate_refuses": false,
+        "latency_ms": 559.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "projects/project-foxglove-north-status.docx:Budget",
+          "projects/project-foxglove-lite-status.docx:Budget",
+          "projects/project-foxglove-two-status.docx:Budget"
+        ]
+      },
+      {
+        "id": "msa-001",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.728,
+        "gate_refuses": false,
+        "latency_ms": 725.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-goldleaf-components.pdf:2. Termination",
+          "contracts/msa-goldleaf-packaging.pdf:2. Termination",
+          "contracts/msa-goldleaf-logistics.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-006",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.678,
+        "gate_refuses": false,
+        "latency_ms": 606.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-goldleaf-analytics.pdf:3. Payment terms",
+          "contracts/msa-goldleaf-cloud.pdf:3. Payment terms",
+          "contracts/msa-goldleaf-components.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-007",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.843,
+        "gate_refuses": false,
+        "latency_ms": 711.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-crestview-analytics.pdf:3. Payment terms",
+          "contracts/msa-crestview-components.pdf:3. Payment terms",
+          "contracts/msa-crestview-cloud.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-009",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.366,
+        "gate_refuses": false,
+        "latency_ms": 671.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-meridian-packaging.pdf:2. Termination",
+          "contracts/msa-meridian-logistics.pdf:2. Termination",
+          "contracts/msa-meridian-staffing.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-011",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.54,
+        "gate_refuses": false,
+        "latency_ms": 780.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-quayside-staffing.pdf:2. Termination",
+          "contracts/msa-quayside-logistics.pdf:2. Termination",
+          "contracts/msa-quayside-components.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-025",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 10.297,
+        "gate_refuses": false,
+        "latency_ms": 708.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-dunmore-logistics.pdf:1. Term",
+          "contracts/msa-dunmore-packaging.pdf:1. Term",
+          "contracts/msa-dunmore-components.pdf:1. Term"
+        ]
+      },
+      {
+        "id": "msa-035",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 10.315,
+        "gate_refuses": false,
+        "latency_ms": 754.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-acme-staffing.pdf:1. Term",
+          "contracts/msa-acme-logistics.pdf:1. Term",
+          "contracts/msa-acme-packaging.pdf:1. Term"
+        ]
+      },
+      {
+        "id": "msa-039",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.37,
+        "gate_refuses": false,
+        "latency_ms": 663.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-meridian-components.pdf:2. Termination",
+          "contracts/msa-meridian-staffing.pdf:2. Termination",
+          "contracts/msa-meridian-analytics.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-041",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.712,
+        "gate_refuses": false,
+        "latency_ms": 593.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-brightline-cloud.pdf:3. Payment terms",
+          "contracts/msa-brightline-analytics.pdf:3. Payment terms",
+          "contracts/msa-brightline-components.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-044",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.682,
+        "gate_refuses": false,
+        "latency_ms": 635.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-brightline-packaging.pdf:3. Payment terms",
+          "contracts/msa-brightline-logistics.pdf:3. Payment terms",
+          "contracts/msa-brightline-components.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-050",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.589,
+        "gate_refuses": false,
+        "latency_ms": 679.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-northgate-analytics.pdf:2. Termination",
+          "contracts/msa-northgate-cloud.pdf:2. Termination",
+          "contracts/msa-northgate-components.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-051",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 10.364,
+        "gate_refuses": false,
+        "latency_ms": 573.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-silverline-analytics.pdf:1. Term",
+          "contracts/msa-silverline-cloud.pdf:1. Term",
+          "contracts/msa-silverline-components.pdf:1. Term"
+        ]
+      },
+      {
+        "id": "msa-053",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.65,
+        "gate_refuses": false,
+        "latency_ms": 751.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-northgate-components.pdf:2. Termination",
+          "contracts/msa-northgate-logistics.pdf:2. Termination",
+          "contracts/msa-northgate-analytics.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-054",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 10.315,
+        "gate_refuses": false,
+        "latency_ms": 650.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-ironbridge-components.pdf:1. Term",
+          "contracts/msa-ironbridge-analytics.pdf:1. Term",
+          "contracts/msa-ironbridge-packaging.pdf:1. Term"
+        ]
+      },
+      {
+        "id": "msa-056",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.561,
+        "gate_refuses": false,
+        "latency_ms": 649.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-northgate-cloud.pdf:2. Termination",
+          "contracts/msa-northgate-analytics.pdf:2. Termination",
+          "contracts/msa-northgate-components.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-057",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.547,
+        "gate_refuses": false,
+        "latency_ms": 708.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-pinecrest-logistics.pdf:2. Termination",
+          "contracts/msa-pinecrest-packaging.pdf:2. Termination",
+          "contracts/msa-pinecrest-components.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-059",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.241,
+        "gate_refuses": false,
+        "latency_ms": 768.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-meridian-cloud.pdf:2. Termination",
+          "contracts/msa-meridian-analytics.pdf:2. Termination",
+          "contracts/msa-meridian-packaging.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-067",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.704,
+        "gate_refuses": false,
+        "latency_ms": 673.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-fairwind-cloud.pdf:3. Payment terms",
+          "contracts/msa-fairwind-analytics.pdf:3. Payment terms",
+          "contracts/msa-fairwind-components.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-068",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.487,
+        "gate_refuses": false,
+        "latency_ms": 660.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-oakridge-staffing.pdf:2. Termination",
+          "contracts/msa-oakridge-logistics.pdf:2. Termination",
+          "contracts/msa-oakridge-components.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-070",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 10.128,
+        "gate_refuses": false,
+        "latency_ms": 638.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-goldleaf-cloud.pdf:1. Term",
+          "contracts/msa-goldleaf-analytics.pdf:1. Term",
+          "contracts/msa-goldleaf-components.pdf:1. Term"
+        ]
+      },
+      {
+        "id": "msa-078",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.736,
+        "gate_refuses": false,
+        "latency_ms": 669.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-quayside-components.pdf:3. Payment terms",
+          "contracts/msa-quayside-analytics.pdf:3. Payment terms",
+          "contracts/msa-quayside-packaging.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-079",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.563,
+        "gate_refuses": false,
+        "latency_ms": 691.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-ironbridge-cloud.pdf:3. Payment terms",
+          "contracts/msa-ironbridge-analytics.pdf:3. Payment terms",
+          "contracts/msa-ironbridge-components.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-094",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.541,
+        "gate_refuses": false,
+        "latency_ms": 714.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-pinecrest-staffing.pdf:3. Payment terms",
+          "contracts/msa-pinecrest-logistics.pdf:3. Payment terms",
+          "contracts/msa-pinecrest-analytics.pdf:3. Payment terms"
+        ]
+      },
+      {
+        "id": "msa-104",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.252,
+        "gate_refuses": false,
+        "latency_ms": 747.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-redwood-cloud.pdf:2. Termination",
+          "contracts/msa-redwood-analytics.pdf:2. Termination",
+          "contracts/msa-redwood-components.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "msa-116",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 10.274,
+        "gate_refuses": false,
+        "latency_ms": 703.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-highgate-packaging.pdf:1. Term",
+          "contracts/msa-highgate-components.pdf:1. Term",
+          "contracts/msa-highgate-logistics.pdf:1. Term"
+        ]
+      },
+      {
+        "id": "msa-118",
+        "category": "contract",
+        "expected": "answered",
+        "best_score": 8.51,
+        "gate_refuses": false,
+        "latency_ms": 756.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "contracts/msa-juniper-components.pdf:2. Termination",
+          "contracts/msa-juniper-staffing.pdf:2. Termination",
+          "contracts/msa-juniper-packaging.pdf:2. Termination"
+        ]
+      },
+      {
+        "id": "man-00",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.582,
+        "gate_refuses": false,
+        "latency_ms": 664.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/platform-engineering-operating-manual.md:Platform Engineering operating manual > On-call",
+          "manuals/mobile-engineering-operating-manual.md:Mobile Engineering operating manual > On-call",
+          "manuals/design-operating-manual.md:Design operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-01",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.001,
+        "gate_refuses": false,
+        "latency_ms": 708.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/mobile-engineering-operating-manual.md:Mobile Engineering operating manual > Spending approvals",
+          "manuals/platform-engineering-operating-manual.md:Platform Engineering operating manual > Spending approvals",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-02",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.759,
+        "gate_refuses": false,
+        "latency_ms": 760.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/data-science-operating-manual.md:Data Science operating manual > Response times",
+          "manuals/research-operating-manual.md:Research operating manual > Response times",
+          "manuals/information-security-operating-manual.md:Information Security operating manual > Response times"
+        ]
+      },
+      {
+        "id": "man-03",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.282,
+        "gate_refuses": false,
+        "latency_ms": 638.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/quality-assurance-operating-manual.md:Quality Assurance operating manual > On-call",
+          "manuals/internal-audit-operating-manual.md:Internal Audit operating manual > On-call",
+          "manuals/training-and-enablement-operating-manual.md:Training and Enablement operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-04",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.721,
+        "gate_refuses": false,
+        "latency_ms": 722.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/customer-support-operating-manual.md:Customer Support operating manual > Spending approvals",
+          "manuals/it-service-desk-operating-manual.md:IT Service Desk operating manual > Spending approvals",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-05",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.894,
+        "gate_refuses": false,
+        "latency_ms": 633.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/field-operations-operating-manual.md:Field Operations operating manual > Response times",
+          "manuals/sales-operations-operating-manual.md:Sales Operations operating manual > Response times",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Response times"
+        ]
+      },
+      {
+        "id": "man-06",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.07,
+        "gate_refuses": false,
+        "latency_ms": 657.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/supply-chain-operating-manual.md:Supply Chain operating manual > On-call",
+          "manuals/procurement-operating-manual.md:Procurement operating manual > On-call",
+          "manuals/logistics-operating-manual.md:Logistics operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-07",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.64,
+        "gate_refuses": false,
+        "latency_ms": 738.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/procurement-operating-manual.md:Procurement operating manual > Spending approvals",
+          "manuals/research-operating-manual.md:Research operating manual > Spending approvals",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-08",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.437,
+        "gate_refuses": false,
+        "latency_ms": 648.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/finance-operating-manual.md:Finance operating manual > Response times",
+          "manuals/procurement-operating-manual.md:Procurement operating manual > Response times",
+          "manuals/customer-support-operating-manual.md:Customer Support operating manual > Response times"
+        ]
+      },
+      {
+        "id": "man-09",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.877,
+        "gate_refuses": false,
+        "latency_ms": 841.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/legal-operating-manual.md:Legal operating manual > On-call",
+          "manuals/training-and-enablement-operating-manual.md:Training and Enablement operating manual > On-call",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-10",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.755,
+        "gate_refuses": false,
+        "latency_ms": 714.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/marketing-operating-manual.md:Marketing operating manual > Spending approvals",
+          "manuals/research-operating-manual.md:Research operating manual > Spending approvals",
+          "manuals/sales-operations-operating-manual.md:Sales Operations operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-11",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.789,
+        "gate_refuses": false,
+        "latency_ms": 644.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/sales-operations-operating-manual.md:Sales Operations operating manual > Response times",
+          "manuals/marketing-operating-manual.md:Marketing operating manual > Response times",
+          "manuals/customer-support-operating-manual.md:Customer Support operating manual > Response times"
+        ]
+      },
+      {
+        "id": "man-12",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.392,
+        "gate_refuses": false,
+        "latency_ms": 606.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/product-management-operating-manual.md:Product Management operating manual > On-call",
+          "manuals/manufacturing-operating-manual.md:Manufacturing operating manual > On-call",
+          "manuals/procurement-operating-manual.md:Procurement operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-13",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.797,
+        "gate_refuses": false,
+        "latency_ms": 618.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/design-operating-manual.md:Design operating manual > Spending approvals",
+          "manuals/research-operating-manual.md:Research operating manual > Spending approvals",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-14",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.932,
+        "gate_refuses": false,
+        "latency_ms": 604.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/information-security-operating-manual.md:Information Security operating manual > Response times",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Response times",
+          "manuals/customer-support-operating-manual.md:Customer Support operating manual > Response times"
+        ]
+      },
+      {
+        "id": "man-15",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.465,
+        "gate_refuses": false,
+        "latency_ms": 723.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/it-service-desk-operating-manual.md:IT Service Desk operating manual > On-call",
+          "manuals/customer-support-operating-manual.md:Customer Support operating manual > On-call",
+          "manuals/information-security-operating-manual.md:Information Security operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-16",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.699,
+        "gate_refuses": false,
+        "latency_ms": 745.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Spending approvals",
+          "manuals/logistics-operating-manual.md:Logistics operating manual > Spending approvals",
+          "manuals/research-operating-manual.md:Research operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-17",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.415,
+        "gate_refuses": false,
+        "latency_ms": 597.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/manufacturing-operating-manual.md:Manufacturing operating manual > Response times",
+          "manuals/product-management-operating-manual.md:Product Management operating manual > Response times",
+          "manuals/procurement-operating-manual.md:Procurement operating manual > Response times"
+        ]
+      },
+      {
+        "id": "man-18",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.046,
+        "gate_refuses": false,
+        "latency_ms": 605.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/logistics-operating-manual.md:Logistics operating manual > On-call",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > On-call",
+          "manuals/supply-chain-operating-manual.md:Supply Chain operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-19",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.043,
+        "gate_refuses": false,
+        "latency_ms": 718.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/partner-management-operating-manual.md:Partner Management operating manual > Spending approvals",
+          "manuals/product-management-operating-manual.md:Product Management operating manual > Spending approvals",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-20",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.918,
+        "gate_refuses": false,
+        "latency_ms": 542.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/internal-audit-operating-manual.md:Internal Audit operating manual > Response times",
+          "manuals/quality-assurance-operating-manual.md:Quality Assurance operating manual > Response times",
+          "manuals/information-security-operating-manual.md:Information Security operating manual > Response times"
+        ]
+      },
+      {
+        "id": "man-21",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 9.76,
+        "gate_refuses": false,
+        "latency_ms": 757.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/corporate-communications-operating-manual.md:Corporate Communications operating manual > On-call",
+          "manuals/product-management-operating-manual.md:Product Management operating manual > On-call",
+          "manuals/customer-support-operating-manual.md:Customer Support operating manual > On-call"
+        ]
+      },
+      {
+        "id": "man-22",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.916,
+        "gate_refuses": false,
+        "latency_ms": 1185.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/research-operating-manual.md:Research operating manual > Spending approvals",
+          "manuals/data-science-operating-manual.md:Data Science operating manual > Spending approvals",
+          "manuals/finance-operating-manual.md:Finance operating manual > Spending approvals"
+        ]
+      },
+      {
+        "id": "man-23",
+        "category": "manual",
+        "expected": "answered",
+        "best_score": 8.839,
+        "gate_refuses": false,
+        "latency_ms": 1028.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "manuals/training-and-enablement-operating-manual.md:Training and Enablement operating manual > Response times",
+          "manuals/facilities-operating-manual.md:Facilities operating manual > Response times",
+          "manuals/research-operating-manual.md:Research operating manual > Response times"
+        ]
+      },
+      {
+        "id": "min-015",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.842,
+        "gate_refuses": false,
+        "latency_ms": 1000.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-marketing-2026-04-06.md:Marketing meeting minutes - 6 April 2026 > Decisions",
+          "minutes/minutes-marketing-2025-03-07.md:Marketing meeting minutes - 7 March 2025 > Decisions",
+          "minutes/minutes-manufacturing-2026-04-06.md:Manufacturing meeting minutes - 6 April 2026 > Decisions"
+        ]
+      },
+      {
+        "id": "min-041",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 9.0,
+        "gate_refuses": false,
+        "latency_ms": 693.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-quality-assurance-2025-10-17.md:Quality Assurance meeting minutes - 17 October 2025 > Decisions",
+          "minutes/minutes-quality-assurance-2025-06-18.md:Quality Assurance meeting minutes - 18 June 2025 > Decisions",
+          "minutes/minutes-quality-assurance-2025-08-20.md:Quality Assurance meeting minutes - 20 August 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-050",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 9.036,
+        "gate_refuses": false,
+        "latency_ms": 789.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-facilities-2025-11-26.md:Facilities meeting minutes - 26 November 2025 > Decisions",
+          "minutes/minutes-facilities-2025-11-24.md:Facilities meeting minutes - 24 November 2025 > Decisions",
+          "minutes/minutes-facilities-2025-10-17.md:Facilities meeting minutes - 17 October 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-054",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.986,
+        "gate_refuses": false,
+        "latency_ms": 1946.0,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-logistics-2025-02-25.md:Logistics meeting minutes - 25 February 2025 > Decisions",
+          "minutes/minutes-logistics-2026-02-17.md:Logistics meeting minutes - 17 February 2026 > Decisions",
+          "minutes/minutes-logistics-2025-02-28.md:Logistics meeting minutes - 28 February 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-060",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.813,
+        "gate_refuses": false,
+        "latency_ms": 905.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-data-science-2025-04-30.md:Data Science meeting minutes - 30 April 2025 > Decisions",
+          "minutes/minutes-data-science-2025-03-28.md:Data Science meeting minutes - 28 March 2025 > Decisions",
+          "minutes/minutes-data-science-2025-01-31.md:Data Science meeting minutes - 31 January 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-071",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.856,
+        "gate_refuses": false,
+        "latency_ms": 1073.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-internal-audit-2025-12-31.md:Internal Audit meeting minutes - 31 December 2025 > Decisions",
+          "minutes/minutes-internal-audit-2025-12-04.md:Internal Audit meeting minutes - 4 December 2025 > Decisions",
+          "minutes/minutes-internal-audit-2025-12-03.md:Internal Audit meeting minutes - 3 December 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-112",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 9.125,
+        "gate_refuses": false,
+        "latency_ms": 1084.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-logistics-2026-06-29.md:Logistics meeting minutes - 29 June 2026 > Decisions",
+          "minutes/minutes-logistics-2026-03-03.md:Logistics meeting minutes - 3 March 2026 > Decisions",
+          "minutes/minutes-logistics-2026-06-11.md:Logistics meeting minutes - 11 June 2026 > Decisions"
+        ]
+      },
+      {
+        "id": "min-130",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 9.151,
+        "gate_refuses": false,
+        "latency_ms": 936.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-facilities-2026-03-17.md:Facilities meeting minutes - 17 March 2026 > Decisions",
+          "minutes/minutes-logistics-2026-02-17.md:Logistics meeting minutes - 17 February 2026 > Decisions",
+          "minutes/minutes-facilities-2026-04-08.md:Facilities meeting minutes - 8 April 2026 > Decisions"
+        ]
+      },
+      {
+        "id": "min-188",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 9.264,
+        "gate_refuses": false,
+        "latency_ms": 1460.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-corporate-communications-2025-01-20.md:Corporate Communications meeting minutes - 20 January 2025 > Decisions",
+          "minutes/minutes-corporate-communications-2026-01-16.md:Corporate Communications meeting minutes - 16 January 2026 > Decisions",
+          "minutes/minutes-corporate-communications-2026-01-02.md:Corporate Communications meeting minutes - 2 January 2026 > Decisions"
+        ]
+      },
+      {
+        "id": "min-198",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.971,
+        "gate_refuses": false,
+        "latency_ms": 968.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-design-2025-06-04.md:Design meeting minutes - 4 June 2025 > Decisions",
+          "minutes/minutes-design-2025-03-25.md:Design meeting minutes - 25 March 2025 > Decisions",
+          "minutes/minutes-design-2026-06-12.md:Design meeting minutes - 12 June 2026 > Decisions"
+        ]
+      },
+      {
+        "id": "min-240",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.902,
+        "gate_refuses": false,
+        "latency_ms": 789.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-internal-audit-2025-09-25.md:Internal Audit meeting minutes - 25 September 2025 > Decisions",
+          "minutes/minutes-internal-audit-2026-06-25.md:Internal Audit meeting minutes - 25 June 2026 > Decisions",
+          "minutes/minutes-internal-audit-2025-09-29.md:Internal Audit meeting minutes - 29 September 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-259",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 9.21,
+        "gate_refuses": false,
+        "latency_ms": 1139.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-quality-assurance-2026-06-02.md:Quality Assurance meeting minutes - 2 June 2026 > Decisions",
+          "minutes/minutes-quality-assurance-2026-06-30.md:Quality Assurance meeting minutes - 30 June 2026 > Decisions",
+          "minutes/minutes-quality-assurance-2026-03-17.md:Quality Assurance meeting minutes - 17 March 2026 > Decisions"
+        ]
+      },
+      {
+        "id": "min-273",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.86,
+        "gate_refuses": false,
+        "latency_ms": 1286.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-design-2026-07-24.md:Design meeting minutes - 24 July 2026 > Decisions",
+          "minutes/minutes-design-2026-07-27.md:Design meeting minutes - 27 July 2026 > Decisions",
+          "minutes/minutes-design-2026-07-17.md:Design meeting minutes - 17 July 2026 > Decisions"
+        ]
+      },
+      {
+        "id": "min-284",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.593,
+        "gate_refuses": false,
+        "latency_ms": 918.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-corporate-communications-2025-09-11.md:Corporate Communications meeting minutes - 11 September 2025 > Decisions",
+          "minutes/minutes-corporate-communications-2026-05-18.md:Corporate Communications meeting minutes - 18 May 2026 > Decisions",
+          "minutes/minutes-corporate-communications-2025-10-13.md:Corporate Communications meeting minutes - 13 October 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-292",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.986,
+        "gate_refuses": false,
+        "latency_ms": 1037.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-partner-management-2026-07-24.md:Partner Management meeting minutes - 24 July 2026 > Decisions",
+          "minutes/minutes-product-management-2026-07-14.md:Product Management meeting minutes - 14 July 2026 > Decisions",
+          "minutes/minutes-partner-management-2025-04-01.md:Partner Management meeting minutes - 1 April 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-305",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.57,
+        "gate_refuses": false,
+        "latency_ms": 1128.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-marketing-2025-11-19.md:Marketing meeting minutes - 19 November 2025 > Decisions",
+          "minutes/minutes-marketing-2025-11-12.md:Marketing meeting minutes - 12 November 2025 > Decisions",
+          "minutes/minutes-marketing-2025-12-18.md:Marketing meeting minutes - 18 December 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-330",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 8.909,
+        "gate_refuses": false,
+        "latency_ms": 1193.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-it-service-desk-2025-08-04.md:IT Service Desk meeting minutes - 4 August 2025 > Decisions",
+          "minutes/minutes-it-service-desk-2026-06-09.md:IT Service Desk meeting minutes - 9 June 2026 > Decisions",
+          "minutes/minutes-it-service-desk-2025-07-03.md:IT Service Desk meeting minutes - 3 July 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "min-347",
+        "category": "minutes",
+        "expected": "answered",
+        "best_score": 9.019,
+        "gate_refuses": false,
+        "latency_ms": 1174.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "minutes/minutes-sales-operations-2026-07-28.md:Sales Operations meeting minutes - 28 July 2026 > Decisions",
+          "minutes/minutes-sales-operations-2025-05-12.md:Sales Operations meeting minutes - 12 May 2025 > Decisions",
+          "minutes/minutes-sales-operations-2025-03-27.md:Sales Operations meeting minutes - 27 March 2025 > Decisions"
+        ]
+      },
+      {
+        "id": "off-madrid",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.711,
+        "gate_refuses": false,
+        "latency_ms": 1288.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-edinburgh",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 2.472,
+        "gate_refuses": false,
+        "latency_ms": 1213.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-tallinn",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.954,
+        "gate_refuses": false,
+        "latency_ms": 1446.4,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-cairo",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.221,
+        "gate_refuses": false,
+        "latency_ms": 1522.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-lagos",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 1.097,
+        "gate_refuses": false,
+        "latency_ms": 1678.3,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-kathmandu",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.282,
+        "gate_refuses": false,
+        "latency_ms": 1530.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-jaipur",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.096,
+        "gate_refuses": false,
+        "latency_ms": 2345.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-taipei",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 2.913,
+        "gate_refuses": false,
+        "latency_ms": 1505.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-vancouver",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 2.713,
+        "gate_refuses": false,
+        "latency_ms": 1647.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-lima",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.291,
+        "gate_refuses": false,
+        "latency_ms": 1093.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-santiago",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.386,
+        "gate_refuses": false,
+        "latency_ms": 1724.8,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "off-buenos-aires",
+        "category": "offices",
+        "expected": "answered",
+        "best_score": 3.376,
+        "gate_refuses": false,
+        "latency_ms": 1149.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices",
+          "offices/global_offices.xlsx:Offices"
+        ]
+      },
+      {
+        "id": "hr-product-manager",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.747,
+        "gate_refuses": false,
+        "latency_ms": 695.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Product Manager",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Partner Manager",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Product Designer"
+        ]
+      },
+      {
+        "id": "hr-qa-engineer",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.927,
+        "gate_refuses": false,
+        "latency_ms": 925.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > QA Engineer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Data Engineer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Machine Learning Engineer"
+        ]
+      },
+      {
+        "id": "hr-buyer",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.191,
+        "gate_refuses": false,
+        "latency_ms": 1268.6,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Buyer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Sales Executive",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Partner Manager"
+        ]
+      },
+      {
+        "id": "hr-legal-counsel",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.66,
+        "gate_refuses": false,
+        "latency_ms": 1021.2,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Legal Counsel",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Buyer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Support Specialist"
+        ]
+      },
+      {
+        "id": "hr-production-supervisor",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.81,
+        "gate_refuses": false,
+        "latency_ms": 992.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Production Supervisor",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Product Manager",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Facilities Coordinator"
+        ]
+      },
+      {
+        "id": "hr-logistics-coordinator",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.894,
+        "gate_refuses": false,
+        "latency_ms": 896.9,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Logistics Coordinator",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Facilities Coordinator",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Supply Planner"
+        ]
+      },
+      {
+        "id": "hr-internal-auditor",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 7.191,
+        "gate_refuses": false,
+        "latency_ms": 823.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Internal Auditor",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Data Analyst",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Financial Analyst"
+        ]
+      },
+      {
+        "id": "hr-research-scientist",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 7.203,
+        "gate_refuses": false,
+        "latency_ms": 873.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Research Scientist",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > UX Researcher",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Data Analyst"
+        ]
+      },
+      {
+        "id": "hr-mobile-developer",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.984,
+        "gate_refuses": false,
+        "latency_ms": 879.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Mobile Developer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Buyer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Support Specialist"
+        ]
+      },
+      {
+        "id": "hr-site-reliability-engineer",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 7.398,
+        "gate_refuses": false,
+        "latency_ms": 801.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Site Reliability Engineer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > QA Engineer",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Data Engineer"
+        ]
+      },
+      {
+        "id": "hr-ux-researcher",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 7.085,
+        "gate_refuses": false,
+        "latency_ms": 804.7,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > UX Researcher",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Research Scientist",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Data Analyst"
+        ]
+      },
+      {
+        "id": "hr-account-manager",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 6.796,
+        "gate_refuses": false,
+        "latency_ms": 1002.1,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Account Manager",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Partner Manager",
+          "hr/compensation-bands-all-roles.md:Compensation bands by role and level (HR only) > Product Manager"
+        ]
+      },
+      {
+        "id": "hr-calibration",
+        "category": "hr",
+        "expected": "answered",
+        "best_score": 3.955,
+        "gate_refuses": false,
+        "latency_ms": 809.5,
+        "rank": 1,
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "hit_at_6": 1.0,
+        "rr": 1.0,
+        "ndcg_at_6": 1.0,
+        "context_fact_recall": 1.0,
+        "top": [
+          "hr/performance-calibration-guide.docx:Rating distribution",
+          "hr/performance-calibration-guide.docx:Calibration meetings",
+          "hr/performance-calibration-guide.docx:"
+        ]
+      },
+      {
+        "id": "off-topic-0",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -11.345,
+        "gate_refuses": true,
+        "latency_ms": 939.4
+      },
+      {
+        "id": "off-topic-1",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -11.187,
+        "gate_refuses": true,
+        "latency_ms": 872.6
+      },
+      {
+        "id": "off-topic-2",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -11.355,
+        "gate_refuses": true,
+        "latency_ms": 1089.9
+      },
+      {
+        "id": "off-topic-3",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -11.18,
+        "gate_refuses": true,
+        "latency_ms": 1220.0
+      },
+      {
+        "id": "off-topic-4",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -11.092,
+        "gate_refuses": true,
+        "latency_ms": 1110.6
+      },
+      {
+        "id": "off-topic-5",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -10.743,
+        "gate_refuses": true,
+        "latency_ms": 1067.2
+      },
+      {
+        "id": "off-topic-6",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -11.141,
+        "gate_refuses": true,
+        "latency_ms": 984.5
+      },
+      {
+        "id": "off-topic-7",
+        "category": "off_topic",
+        "expected": "refused",
+        "best_score": -11.218,
+        "gate_refuses": true,
+        "latency_ms": 1003.3
+      }
+    ]
+  }
+}

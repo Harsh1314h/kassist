@@ -86,6 +86,8 @@ ignore = ["S101"]  # asserts are fine in tests
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "N802"]
+# Synthetic-data generator: long text templates, and a seeded random.Random by design.
+"scripts/build_large_corpus.py" = ["E501", "S311"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]

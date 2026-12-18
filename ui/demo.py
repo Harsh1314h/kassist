@@ -19,8 +19,10 @@ Deliberately limited, because the link is public:
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import socket
+import tarfile
 import tempfile
 import threading
 import time
@@ -33,6 +35,9 @@ from typing import Any
 REPO = Path(__file__).resolve().parents[1]
 SAMPLES = REPO / "data" / "samples"
 HR_ONLY = REPO / "data" / "acl-demo"
+# The large corpus, pre-indexed by scripts/build_demo_index.py with the real pipeline.
+INDEX_ARCHIVE = REPO / "demo" / "index" / "demo-index.tar.gz"
+LARGE_QUESTIONS = REPO / "eval" / "datasets" / "large_v1.jsonl"
 
 DEMO_SESSION_LIMIT = int(os.environ.get("DEMO_SESSION_LIMIT", "20"))  # per hour
 DEMO_DAILY_LIMIT = int(os.environ.get("DEMO_DAILY_LIMIT", "300"))
@@ -82,6 +87,23 @@ SUGGESTED: dict[str, tuple[str, list[tuple[str, str]]]] = {
         ],
     ),
 }
+
+
+def suggested_groups() -> dict[str, tuple[str, list[tuple[str, str]]]]:
+    """The suggested questions in display order, with questions from the large corpus
+    (when its index is present) next to the original ones."""
+    large = large_questions() if INDEX_ARCHIVE.exists() else {}
+    groups = {"everyone": SUGGESTED["everyone"]}
+    general = [q for category, items in large.items() if category != "hr" for q in items]
+    if general:
+        groups["large"] = (
+            "From the large document set — one question per collection (User and HR)",
+            general,
+        )
+    title, hr = SUGGESTED["hr"]
+    groups["hr"] = (title, hr + large.get("hr", []))
+    groups["safety"] = SUGGESTED["safety"]
+    return groups
 
 
 def enabled() -> bool:
@@ -152,6 +174,7 @@ class DemoBackend:
     documents: list[dict[str, str]]
     quota: DailyQuota
     server: Any = None
+    stats: dict[str, Any] = field(default_factory=dict)  # corpus size, from the manifest
 
     def stop(self) -> None:
         """Shut the in-process API down (when a code update replaces this backend)."""
@@ -165,9 +188,42 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+def _unpack_index(workdir: Path) -> dict[str, Any] | None:
+    """Unpack the pre-built index (large corpus) into workdir; None if there is none."""
+    if not INDEX_ARCHIVE.exists():
+        return None
+    with tarfile.open(INDEX_ARCHIVE, "r:gz") as tar:
+        tar.extractall(workdir, filter="data")  # refuses absolute paths and links
+    manifest: dict[str, Any] = json.loads((workdir / "manifest.json").read_text("utf-8"))
+    return manifest
+
+
+def large_questions(per_category: int = 1) -> dict[str, list[tuple[str, str]]]:
+    """Suggested questions from the large corpus's known-answer set, by category."""
+    if not LARGE_QUESTIONS.exists():
+        return {}
+    picked: dict[str, list[tuple[str, str]]] = {}
+    labels = {
+        "support": "Support article · HTML",
+        "catalog": "3,000-row catalogue · CSV",
+        "contract": "Vendor contract · PDF",
+        "project": "Project report · Word",
+        "manual": "Operating manual · Markdown",
+        "minutes": "Meeting minutes · Markdown",
+        "offices": "Office directory · Excel",
+        "hr": "HR compensation bands",
+    }
+    for line in LARGE_QUESTIONS.read_text(encoding="utf-8").splitlines():
+        item = json.loads(line)
+        category = item["category"]
+        if category in labels and len(picked.setdefault(category, [])) < per_category:
+            picked[category].append((labels[category], item["question"]))
+    return picked
+
+
 def start() -> DemoBackend:
-    """Start the API in a background thread, index the demo corpus, create personas.
-    Called once per process (the UI caches it with st.cache_resource)."""
+    """Start the API in a background thread, load or build the index, create personas.
+    Called once per process, and again after a code update (see ui/app.py)."""
     workdir = Path(tempfile.mkdtemp(prefix="kassist-demo-"))
     _configure_environment(workdir)
 
@@ -179,9 +235,19 @@ def start() -> DemoBackend:
     from kassist.core.config import Settings
 
     settings = Settings()
+    manifest = _unpack_index(workdir)
+    if manifest is not None and (
+        manifest.get("dense_model") != settings.embeddings.dense_model
+        or manifest.get("sparse_model") != settings.embeddings.sparse_model
+    ):
+        manifest = None  # built with other models: its vectors would not match queries
     services = build_services(
         settings,
-        qdrant_client=AsyncQdrantClient(location=":memory:"),
+        qdrant_client=(
+            AsyncQdrantClient(path=str(workdir / "qdrant"))
+            if manifest is not None
+            else AsyncQdrantClient(location=":memory:")
+        ),
         registry_url=os.environ["POSTGRES_DSN"],
     )
     app = create_app(settings, services=services, readiness_checks={})
@@ -202,9 +268,24 @@ def start() -> DemoBackend:
             raise RuntimeError("The demo API did not start")
         time.sleep(0.2)
 
+    async def listed() -> list[dict[str, str]]:
+        records, _ = await services.ingestion.registry.list_documents(limit=10_000)
+        return [
+            {
+                "document": r.source_name,
+                "format": r.source_type.upper(),
+                "passages": str(r.chunk_count),
+                "readable by": "everyone"
+                if list(r.acl_groups) == ["public"]
+                else ", ".join(r.acl_groups),
+            }
+            for r in sorted(records, key=lambda r: r.source_name)
+        ]
+
     async def seed() -> tuple[dict[str, str], list[dict[str, str]]]:
         documents = []
-        for folder, groups in ((SAMPLES, None), (HR_ONLY, ["hr"])):
+        folders = () if manifest is not None else ((SAMPLES, None), (HR_ONLY, ["hr"]))
+        for folder, groups in folders:
             for path in sorted(p for p in folder.iterdir() if p.is_file()):
                 # force=True: this search index is new and empty, whatever the
                 # database believes has been indexed before.
@@ -217,9 +298,12 @@ def start() -> DemoBackend:
                     {
                         "document": path.name,
                         "format": path.suffix.lstrip(".").upper(),
+                        "passages": str(result.chunk_count),
                         "readable by": ", ".join(groups or ["everyone"]),
                     }
                 )
+        if manifest is not None:
+            documents = await listed()
         assert services.api_keys is not None
         keys = {}
         for persona, (name, persona_groups, _) in PERSONAS.items():
@@ -228,10 +312,15 @@ def start() -> DemoBackend:
         return keys, documents
 
     keys, documents = asyncio.run_coroutine_threadsafe(seed(), loop).result(timeout=900)
+    stats = manifest or {
+        "documents": len(documents),
+        "chunks": sum(int(d.get("passages", 0) or 0) for d in documents),
+    }
     return DemoBackend(
         url=f"http://127.0.0.1:{port}",
         keys=keys,
         documents=documents,
         quota=DailyQuota(DEMO_DAILY_LIMIT),
         server=server,
+        stats=stats,
     )

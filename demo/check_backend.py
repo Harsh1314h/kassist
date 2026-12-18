@@ -7,6 +7,8 @@ that retrieval respects the roles: HR finds the HR-only salary bands, User does 
     PYTHONPATH=src:ui python demo/check_backend.py
 """
 
+import json
+
 import demo
 import httpx
 
@@ -23,11 +25,22 @@ def sources(backend: demo.DemoBackend, role: str, query: str) -> set[str]:
 
 
 def check(backend: demo.DemoBackend) -> None:
-    assert len(backend.documents) == 7, backend.documents
+    large = demo.INDEX_ARCHIVE.exists()
     assert set(backend.keys) == {"user", "hr"}, backend.keys
+    assert len(backend.documents) >= (1000 if large else 7), len(backend.documents)
     assert "travel_expense_policy.pdf" in sources(backend, "user", "business class approval")
     assert "salary_bands.md" in sources(backend, "hr", "salary band staff engineer")
     assert "salary_bands.md" not in sources(backend, "user", "salary band staff engineer")
+    if large:  # a question from the large corpus finds its own document among ~1,150
+        for line in demo.LARGE_QUESTIONS.read_text(encoding="utf-8").splitlines():
+            item = json.loads(line)
+            if item["category"] == "support":
+                expected = item["sources"][0]["source"]
+                assert expected in sources(backend, "user", item["question"]), item
+                break
+        hr_band = "hr/compensation-bands-all-roles.md"
+        assert hr_band in sources(backend, "hr", "salary band level 3 Data Analyst")
+        assert hr_band not in sources(backend, "user", "salary band level 3 Data Analyst")
 
 
 first = demo.start()

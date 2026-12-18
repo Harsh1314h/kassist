@@ -7,6 +7,7 @@ query ─▶ embed (dense ∥ sparse) ─▶ Qdrant hybrid search + RRF (ACL-fil
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from collections.abc import Sequence
 from dataclasses import replace
@@ -95,6 +96,19 @@ class HybridRetriever:
                 # Fused list feeding the reranker: as many as one arm returns.
                 limit=self.candidates if self._reranker else top_n,
             )
+        identifiers = find_identifiers(query)
+        if identifiers:
+            # Third arm: chunks that literally contain a code from the question. Added to
+            # the candidates (not forced into the answer): the reranker still decides.
+            flt = access_filter(acl_groups, document_ids=document_ids, source_types=source_types)
+            exact = await asyncio.gather(
+                *(self._store.text_match(code, flt=flt, limit=5) for code in identifiers)
+            )
+            seen = {h.chunk_id for h in hits}
+            for hit in (h for group in exact for h in group):
+                if hit.chunk_id not in seen:
+                    hits.append(hit)
+                    seen.add(hit.chunk_id)
         timings["search_ms"] = _ms(t0)
         chunks = [RetrievedChunk.from_payload(h.chunk_id, h.score, h.payload) for h in hits]
 
@@ -115,7 +129,10 @@ class HybridRetriever:
             timings["rerank_ms"] = _ms(t0)
 
         result = RetrievalResult(
-            query=query, chunks=chunks[:top_n], candidates=len(hits), timings_ms=timings
+            query=query,
+            chunks=keep_exact_matches(chunks, identifiers, top_n),
+            candidates=len(hits),
+            timings_ms=timings,
         )
         log.info(
             "retrieval.done",
@@ -125,6 +142,44 @@ class HybridRetriever:
             **timings,
         )
         return result
+
+
+# Codes people quote verbatim: SKUs (OX-NET-2301), error codes (E-8011), ticket and
+# article numbers (KB-20012). Letters, at least one hyphen, and a digit somewhere.
+_IDENTIFIER = re.compile(r"\b[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\b")
+
+
+def find_identifiers(query: str, limit: int = 3) -> list[str]:
+    found: list[str] = []
+    for match in _IDENTIFIER.findall(query):
+        code = match.upper()
+        if any(ch.isdigit() for ch in code) and code not in found:
+            found.append(code)
+    return found[:limit]
+
+
+def keep_exact_matches(
+    chunks: Sequence[RetrievedChunk], identifiers: Sequence[str], top_n: int, pinned: int = 2
+) -> list[RetrievedChunk]:
+    """The top `top_n` chunks, but with up to `pinned` chunks that literally contain a code
+    from the question guaranteed a place.
+
+    The cross-encoder judges meaning; it cannot tell near-identical rows of a 3,000-row
+    catalogue apart by their SKU, and in testing it ranked the one row that answers
+    "price of OX-NET-2301" 8th — retrieval had found it first. A passage that quotes the
+    exact code the user asked about is relevant by definition, so it is kept."""
+    top = list(chunks[:top_n])
+    if not identifiers:
+        return top
+    codes = [code.lower() for code in identifiers]
+    exact = [c for c in chunks if any(code in c.text.lower() for code in codes)][:pinned]
+    for chunk in exact:
+        if chunk not in top:
+            for i in range(len(top) - 1, -1, -1):  # replace the weakest non-exact chunk
+                if top[i] not in exact:
+                    top[i] = chunk
+                    break
+    return top
 
 
 def _ms(start: float) -> float:
