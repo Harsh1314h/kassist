@@ -46,6 +46,7 @@ DEMO = os.environ.get("KASSIST_DEMO", "").lower() in {"1", "true", "yes"}
 if DEMO:
     import hashlib
     import importlib
+    import sys
     import threading
     from collections import deque
 
@@ -56,22 +57,34 @@ if DEMO:
         """Survives reruns and code pushes; holds the running backend and its version."""
         return {"lock": threading.Lock(), "version": None, "backend": None}
 
+    def _code_fingerprint() -> str:
+        """Changes when any code the backend runs changes: ui/demo.py and the kassist
+        package. File sizes and modification times only, so it is cheap per rerun."""
+        root = Path(__file__).resolve().parents[1]
+        files = [Path(demo.__file__), *sorted((root / "src" / "kassist").rglob("*.py"))]
+        stamp = "|".join(f"{f}:{f.stat().st_size}:{f.stat().st_mtime_ns}" for f in files)
+        return hashlib.sha256(stamp.encode()).hexdigest()[:12]
+
     def demo_backend() -> demo.DemoBackend:
-        """Start the in-process backend once, and again whenever ui/demo.py changes.
+        """Start the in-process backend once, and again whenever its code changes.
 
         Streamlit Cloud reruns this script after a push but keeps imported modules and
-        cached objects, so without the version check an update would mix new pages with
-        the old backend."""
+        cached objects. Without this, an update would run new pages against the old
+        backend — and reloading only ui/demo.py is not enough: the kassist package
+        (retrieval, generation...) stays cached too, so its modules are dropped and
+        imported afresh before the new backend starts."""
         registry = _demo_registry()
-        version = hashlib.sha256(Path(demo.__file__).read_bytes()).hexdigest()[:12]
+        version = _code_fingerprint()
         with registry["lock"]:
             if registry["version"] != version:
-                importlib.reload(demo)  # in place: every reference sees the new code
                 if registry["backend"] is not None:
                     registry["backend"].stop()
+                for name in [m for m in sys.modules if m == "kassist" or m.startswith("kassist.")]:
+                    del sys.modules[name]
+                importlib.reload(demo)  # in place: every reference sees the new code
                 with st.spinner(
-                    "Starting the demo: loading the AI models and indexing the demo "
-                    "company's documents. This takes about a minute after a pause…"
+                    "Starting the demo: loading the AI models and the knowledge base. "
+                    "This takes about a minute after a pause…"
                 ):
                     registry["backend"] = demo.start()
                 registry["version"] = version
