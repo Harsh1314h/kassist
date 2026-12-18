@@ -6,11 +6,15 @@ says so instead of guessing. Built for internal use: company sign-in, document-l
 access control, guardrails against manipulation and data leaks, an audit trail, and
 quality measured automatically on every change.
 
+> **▶ Try it live: <https://kassist-demo.streamlit.app>** — sign in with one click as a
+> staff member or as HR and ask about a fictional company's documents. No account needed.
+> (If it has been idle, click *"Yes, get this app back up"* and give it about a minute.)
+
 ![An answer with its verified source](docs/images/ask.jpg)
 
 | For managers | For engineers |
 |---|---|
-| [One-page brief](docs/MANAGER_BRIEF.md) · [Security](SECURITY.md) · [Try it yourself](docs/TESTING.md) | [Deploy (free)](docs/DEPLOYMENT.md) · [Runbook](docs/RUNBOOK.md) · [Design decisions](#design-decisions) |
+| [**Live demo**](https://kassist-demo.streamlit.app) · [One-page brief](docs/MANAGER_BRIEF.md) · [Security](SECURITY.md) · [Guided test](docs/TESTING.md) | [Deploy (free)](docs/DEPLOYMENT.md) · [Runbook](docs/RUNBOOK.md) · [Design decisions](#design-decisions) |
 
 ## What it does
 

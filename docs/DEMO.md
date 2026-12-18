@@ -1,5 +1,7 @@
 # The live demo
 
+**<https://kassist-demo.streamlit.app>**
+
 A free, always-available link where anyone can try kassist on a **fictional company's**
 documents — no installation, no account. It runs the real system (the same code as a
 production deployment) inside one process on **Streamlit Community Cloud**:
