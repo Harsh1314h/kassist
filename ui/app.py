@@ -41,6 +41,28 @@ _CITATION = re.compile(r"\[(S\d+)\]")
 
 st.set_page_config(page_title="kassist", page_icon=":material/menu_book:", layout="wide")
 
+# Public demo (ui/demo.py): the real API runs inside this process; visitors pick a persona.
+DEMO = os.environ.get("KASSIST_DEMO", "").lower() in {"1", "true", "yes"}
+if DEMO:
+    from collections import deque
+
+    import demo
+
+    @st.cache_resource(
+        show_spinner="Starting the demo: loading the AI models and indexing the demo "
+        "company's documents. This takes about a minute after a pause…"
+    )
+    def demo_backend() -> demo.DemoBackend:
+        return demo.start()
+
+    BACKEND = demo_backend()
+    API_URL = BACKEND.url
+    EVAL_DIR = Path(
+        os.environ.get(
+            "KASSIST_EVAL_DIR", str(Path(__file__).resolve().parents[1] / "demo" / "eval")
+        )
+    )
+
 
 # ---------------------------------------------------------------------- session
 
@@ -124,7 +146,58 @@ def sign_out() -> None:
         st.logout()
 
 
+def demo_sign_in(persona: str) -> None:
+    st.session_state.api_key = BACKEND.keys[persona]
+    st.session_state.me = None
+    st.session_state.messages = []
+
+
+def demo_sidebar() -> dict[str, Any] | None:
+    with st.sidebar:
+        st.markdown("### :material/menu_book: kassist · live demo")
+        st.caption(
+            "Answers from a **fictional company's** documents, with sources. "
+            "Choose who you are — each sees only the documents their groups allow."
+        )
+        for persona, (name, _groups, what) in demo.PERSONAS.items():
+            current = st.session_state.api_key == BACKEND.keys[persona]
+            st.button(
+                f"{'✓ ' if current else ''}Sign in as {name}",
+                key=f"persona-{persona}",
+                help=what,
+                on_click=demo_sign_in,
+                args=(persona,),
+                type="primary" if current else "secondary",
+                use_container_width=True,
+            )
+        me = st.session_state.me
+        if me is None and st.session_state.api_key:
+            try:
+                me = client().me()
+                st.session_state.me = me
+            except Exception:
+                st.error("The demo is restarting; please reload the page.")
+        if me:
+            st.caption("Can read: " + ", ".join(me["groups"]))
+        if st.button("New conversation", icon=":material/refresh:", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+        try:
+            health = client().ready()
+            st.caption(f":green[●] model `{health.get('llm_model')}`")
+        except Exception:
+            st.caption(":red[●] API unreachable")
+        st.caption(
+            f"Demo limits: {demo.DEMO_SESSION_LIMIT} questions per hour per visitor. "
+            "Uploading and deleting documents are disabled here."
+        )
+    result: dict[str, Any] | None = me
+    return result
+
+
 def sidebar() -> dict[str, Any] | None:
+    if DEMO:
+        return demo_sidebar()
     with st.sidebar:
         st.markdown("### :material/menu_book: kassist")
         st.caption("Answers from company documents, with sources.")
@@ -219,7 +292,28 @@ def history_payload() -> list[dict[str, str]]:
     return conversation_history(st.session_state.messages, HISTORY_TURNS)
 
 
+def demo_allows() -> bool:
+    """Keep the public demo inside the free model quota."""
+    history: deque[float] = st.session_state.setdefault("demo_asked", deque())
+    if not demo.session_allows(history):
+        st.warning(
+            f"The demo allows {demo.DEMO_SESSION_LIMIT} questions per hour per visitor. "
+            "Please try again a little later.",
+            icon=":material/hourglass:",
+        )
+        return False
+    if not BACKEND.quota.take():
+        st.warning(
+            "Today's demo question budget is used up — please come back tomorrow.",
+            icon=":material/hourglass:",
+        )
+        return False
+    return True
+
+
 def ask(question: str) -> None:
+    if DEMO and not demo_allows():
+        return
     history = history_payload()
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
@@ -251,19 +345,80 @@ def ask(question: str) -> None:
             render_answer(msg)
 
 
+def suggested_questions() -> str | None:
+    """Demo only: one-click questions that show each capability."""
+    picked: str | None = None
+    with st.expander(
+        "Try these questions", icon=":material/lightbulb:", expanded=not st.session_state.messages
+    ):
+        for i, (label, question) in enumerate(demo.SUGGESTED):
+            if st.button(f"**{label}** — {question}", key=f"suggest-{i}"):
+                picked = question
+    return picked
+
+
 def chat_page() -> None:
     st.title("Ask the knowledge base")
     if not st.session_state.me:
-        st.info("Sign in from the sidebar to start asking questions.")
+        if DEMO:
+            st.info(
+                "Choose **Ravi (Staff)** or **Asha (HR)** in the sidebar to start. "
+                "This demo answers from a fictional company's documents — see "
+                "*About this demo*.",
+                icon=":material/person:",
+            )
+        else:
+            st.info("Sign in from the sidebar to start asking questions.")
         return
+    picked = suggested_questions() if DEMO else None
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             if msg["role"] == "assistant":
                 render_answer(msg)
             else:
                 st.markdown(msg["content"])
-    if question := st.chat_input("Ask about policies, travel, onboarding, products…"):
+    typed = st.chat_input("Ask about policies, travel, onboarding, products…")
+    if question := (typed or picked):
         ask(question)
+
+
+# ---------------------------------------------------------------------- demo: about
+
+
+def about_page() -> None:
+    st.title("About this demo")
+    st.markdown(
+        "**kassist** answers questions from a company's own documents and shows the exact "
+        "source of every answer. When the documents don't contain the answer, it says so "
+        "instead of guessing. This live demo runs the real system on a **fictional "
+        "company** (Orbitra) and its documents in six formats."
+    )
+    st.subheader("What to look for")
+    st.markdown(
+        "- **Every answer cites its source** — open *Sources* under an answer to see the "
+        "file, the section or page, and the passage. Citations are checked against the "
+        "text before an answer is shown.\n"
+        "- **It refuses instead of guessing** when the documents don't cover a question "
+        "(try *What is the company's dress code?*).\n"
+        "- **Access control:** the salary bands document is readable only by HR. Ask about "
+        "salary bands as **Ravi (Staff)**, then as **Asha (HR)**.\n"
+        "- **Guardrails:** attempts to manipulate the assistant are blocked; personal data "
+        "is masked before it reaches the AI model.\n"
+        "- **Follow-up questions** use the conversation (*…and who approves it?*)."
+    )
+    st.subheader("The documents")
+    st.dataframe(BACKEND.documents, hide_index=True, use_container_width=True)
+    st.subheader("Measured accuracy")
+    st.markdown(
+        "See the **Quality** page: results of the automatic evaluation on 73 questions "
+        "with known answers. Search quality and the safety checks are re-measured on every "
+        "code change, and a change that makes them worse is rejected."
+    )
+    st.caption(
+        "Demo limits: no uploads or deletions, a question budget per visitor and per day. "
+        "The full product adds company sign-in (Microsoft / Google), document management, "
+        "a usage dashboard, an audit log, and runs on the company's own server."
+    )
 
 
 # ---------------------------------------------------------------------- documents
@@ -489,11 +644,17 @@ def usage_page() -> None:
 
 init_state()
 sidebar()
-st.navigation(
-    [
+if DEMO:
+    pages = [
+        st.Page(chat_page, title="Ask", icon=":material/chat:", default=True),
+        st.Page(about_page, title="About this demo", icon=":material/info:"),
+        st.Page(quality_page, title="Quality", icon=":material/monitoring:"),
+    ]
+else:
+    pages = [
         st.Page(chat_page, title="Ask", icon=":material/chat:", default=True),
         st.Page(documents_page, title="Documents", icon=":material/folder:"),
         st.Page(usage_page, title="Usage", icon=":material/insights:"),
         st.Page(quality_page, title="Quality", icon=":material/monitoring:"),
     ]
-).run()
+st.navigation(pages).run()
