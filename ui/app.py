@@ -44,16 +44,39 @@ st.set_page_config(page_title="kassist", page_icon=":material/menu_book:", layou
 # Public demo (ui/demo.py): the real API runs inside this process; visitors pick a persona.
 DEMO = os.environ.get("KASSIST_DEMO", "").lower() in {"1", "true", "yes"}
 if DEMO:
+    import hashlib
+    import importlib
+    import threading
     from collections import deque
 
     import demo
 
-    @st.cache_resource(
-        show_spinner="Starting the demo: loading the AI models and indexing the demo "
-        "company's documents. This takes about a minute after a pause…"
-    )
+    @st.cache_resource
+    def _demo_registry() -> dict[str, Any]:
+        """Survives reruns and code pushes; holds the running backend and its version."""
+        return {"lock": threading.Lock(), "version": None, "backend": None}
+
     def demo_backend() -> demo.DemoBackend:
-        return demo.start()
+        """Start the in-process backend once, and again whenever ui/demo.py changes.
+
+        Streamlit Cloud reruns this script after a push but keeps imported modules and
+        cached objects, so without the version check an update would mix new pages with
+        the old backend."""
+        registry = _demo_registry()
+        version = hashlib.sha256(Path(demo.__file__).read_bytes()).hexdigest()[:12]
+        with registry["lock"]:
+            if registry["version"] != version:
+                importlib.reload(demo)  # in place: every reference sees the new code
+                if registry["backend"] is not None:
+                    registry["backend"].stop()
+                with st.spinner(
+                    "Starting the demo: loading the AI models and indexing the demo "
+                    "company's documents. This takes about a minute after a pause…"
+                ):
+                    registry["backend"] = demo.start()
+                registry["version"] = version
+            backend: demo.DemoBackend = registry["backend"]
+            return backend
 
     BACKEND = demo_backend()
     API_URL = BACKEND.url

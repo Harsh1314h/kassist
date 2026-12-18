@@ -28,6 +28,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 SAMPLES = REPO / "data" / "samples"
@@ -145,6 +146,12 @@ class DemoBackend:
     keys: dict[str, str]
     documents: list[dict[str, str]]
     quota: DailyQuota
+    server: Any = None
+
+    def stop(self) -> None:
+        """Shut the in-process API down (when a code update replaces this backend)."""
+        if self.server is not None:
+            self.server.should_exit = True
 
 
 def _free_port() -> int:
@@ -219,4 +226,5 @@ def start() -> DemoBackend:
         keys=keys,
         documents=documents,
         quota=DailyQuota(DEMO_DAILY_LIMIT),
+        server=server,
     )
