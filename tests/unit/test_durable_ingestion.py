@@ -74,7 +74,8 @@ async def test_crashed_worker_jobs_are_requeued_then_failed() -> None:
 
     for attempt in range(1, 4):
         assert await service.registry.claim(doc_id)  # a worker starts... and dies
-        requeued, failed = await service.registry.requeue_stale(lease_s=0, max_attempts=3)
+        # lease -1 s: "expired" regardless of clock resolution (Windows ticks ~15 ms)
+        requeued, failed = await service.registry.requeue_stale(lease_s=-1, max_attempts=3)
         if attempt < 3:
             assert (requeued, failed) == (1, 0)
         else:
