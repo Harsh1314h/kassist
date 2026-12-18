@@ -48,6 +48,10 @@ ui = [
     "authlib>=1.3.2",
     "streamlit>=1.40",
 ]
+# The hosted demo (demo/streamlit_app.py) runs everything in one process on SQLite.
+demo = [
+    "aiosqlite>=0.20",
+]
 
 [project.scripts]
 kassist = "kassist.cli:main"

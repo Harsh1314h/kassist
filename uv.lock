@@ -775,6 +775,9 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+demo = [
+    { name = "aiosqlite" },
+]
 dev = [
     { name = "aiosqlite" },
     { name = "fpdf2" },
@@ -818,6 +821,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+demo = [{ name = "aiosqlite", specifier = ">=0.20" }]
 dev = [
     { name = "aiosqlite", specifier = ">=0.20" },
     { name = "fpdf2", specifier = ">=2.8" },
