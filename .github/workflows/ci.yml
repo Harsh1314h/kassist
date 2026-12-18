@@ -138,6 +138,39 @@ jobs:
           uvx pip-audit --strict --disable-pip --no-deps -r requirements-audit.txt
           uvx pip-audit --strict --disable-pip --no-deps -r ui/requirements.txt
 
+  # The hosted demo installs only demo/requirements.txt. Build exactly that environment
+  # from scratch and start the demo's backend, so a missing package fails here, not on
+  # the live link.
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EMBED_CACHE_DIR: models
+      GROQ_API_KEY: placeholder-not-used  # start-up makes no model calls
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
+      - name: demo/requirements.txt matches uv.lock
+        run: |
+          uv export --locked --no-dev --group ui --group demo --no-hashes --no-emit-project --no-header -o /tmp/expected.txt
+          diff <(grep -v '^#' demo/requirements.txt) <(grep -v '^#' /tmp/expected.txt)
+      - name: Clean environment from demo/requirements.txt only
+        run: |
+          uv venv /tmp/demo --python 3.12
+          uv pip install --python /tmp/demo/bin/python -r demo/requirements.txt
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: models
+          key: fastembed-${{ hashFiles('src/kassist/core/config.py') }}
+      - name: Start the demo backend and index the demo corpus
+        run: |
+          PYTHONPATH=src:ui /tmp/demo/bin/python -c "
+          import demo
+          backend = demo.start()
+          assert len(backend.documents) == 7 and set(backend.keys) == {'staff', 'hr'}
+          print('demo backend OK:', backend.url)
+          "
+
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
