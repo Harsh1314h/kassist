@@ -171,6 +171,18 @@ class InteractionStore:
             existing.created_at = _now()
             return existing
 
+    async def history(self, principal_id: str, limit: int = 30) -> list[InteractionRecord]:
+        """One person's most recent questions and answers, newest first."""
+        await self.ensure_schema()
+        async with self._sessions() as session:
+            rows = await session.execute(
+                select(InteractionRecord)
+                .where(InteractionRecord.principal_id == principal_id)
+                .order_by(InteractionRecord.created_at.desc())
+                .limit(limit)
+            )
+            return list(rows.scalars().all())
+
     async def get(self, interaction_id: str) -> InteractionRecord | None:
         await self.ensure_schema()
         async with self._sessions() as session:

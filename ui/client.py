@@ -168,6 +168,11 @@ class KassistClient:
                 raise ApiError(response.status_code, self._detail(response))
             yield from parse_sse(response.iter_lines())
 
+    def history(self, limit: int = 30) -> list[dict[str, Any]]:
+        """The signed-in person's own recent questions and answers, newest first."""
+        result: list[dict[str, Any]] = self._json("GET", "/v1/history", params={"limit": limit})
+        return result
+
     def feedback(self, interaction_id: str, rating: str, comment: str | None = None) -> None:
         self._json(
             "POST",

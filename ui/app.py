@@ -15,6 +15,7 @@ your company account", and the UI exchanges their verified email for a kassist s
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from pathlib import Path
@@ -22,6 +23,7 @@ from typing import Any
 
 import streamlit as st
 from client import ApiError, KassistClient, conversation_history, expiry_warning, safe_markdown
+from conversations import Conversation, ConversationStore
 
 API_URL = os.environ.get("KASSIST_API_URL", "http://localhost:8000")
 SERVICE_TOKEN = os.environ.get("KASSIST_UI_SERVICE_TOKEN", "")
@@ -33,6 +35,7 @@ STAGES = {
     "verifying": "Checking every statement against its citations…",
 }
 DONE_LABELS = {
+    "chat": "Assistant",
     "answered": "Verified answer",
     "refused": "No supported answer in your documents",
     "blocked": "Request blocked by a safety check",
@@ -122,7 +125,7 @@ def init_state() -> None:
     # Never pre-filled from the server's environment: a key configured on the UI host
     # would sign in every visitor as that one identity.
     st.session_state.setdefault("api_key", "")
-    st.session_state.setdefault("messages", [])
+    st.session_state.setdefault("chats", ConversationStore())
     st.session_state.setdefault("rated", {})
     st.session_state.setdefault("me", None)
 
@@ -174,18 +177,68 @@ def sso_sign_in() -> None:
     st.session_state.me = None
 
 
+def identity() -> str:
+    """Whose conversations to show: the signed-in name and role."""
+    me = st.session_state.me or {}
+    return f"{me.get('name', '?')}|{me.get('role', '?')}"
+
+
+def conversation() -> Conversation:
+    store: ConversationStore = st.session_state.chats
+    return store.active(identity())
+
+
+def conversations_sidebar() -> None:
+    """New conversation, and this identity's earlier conversations (this session)."""
+    store: ConversationStore = st.session_state.chats
+    who = identity()
+    if st.button("New conversation", icon=":material/add_comment:", use_container_width=True):
+        store.new(who)
+        st.rerun()
+    past = store.list(who)
+    if past:
+        st.caption(f"Your conversations ({len(past)})")
+        for chat in past[:12]:
+            current = store.is_active(who, chat.id)
+            if st.button(
+                chat.title,
+                key=f"chat-{chat.id}",
+                icon=":material/chat_bubble:" if current else ":material/chat_bubble_outline:",
+                type="primary" if current else "tertiary",
+                use_container_width=True,
+                help=f"{chat.questions} question(s)",
+            ):
+                store.select(who, chat.id)
+                st.rerun()
+
+
+def restore_history() -> None:
+    """After signing in, bring back this person's earlier questions (from the server's
+    audit log), so history survives a new browser session or another device."""
+    store: ConversationStore = st.session_state.chats
+    who = identity()
+    if not store.needs_restore(who):
+        return  # once per sign-in, not on every interaction
+    try:
+        history = client().history()
+    except Exception as exc:  # a convenience: never block the page on it
+        logging.getLogger(__name__).warning("history unavailable: %s", exc)
+        history = []
+    store.restore(who, history)
+
+
 def sign_out() -> None:
     st.session_state.api_key = ""
     st.session_state.me = None
-    st.session_state.messages = []
+    st.session_state.chats = ConversationStore()  # nothing left behind on a shared PC
     if signed_in_with_provider():
         st.logout()
 
 
 def demo_sign_in(persona: str) -> None:
+    # Switching role keeps each role's conversations: switching back finds them again.
     st.session_state.api_key = BACKEND.keys[persona]
     st.session_state.me = None
-    st.session_state.messages = []
 
 
 def demo_sidebar() -> dict[str, Any] | None:
@@ -221,9 +274,7 @@ def demo_sidebar() -> dict[str, Any] | None:
                 st.error("The demo is restarting; please reload the page.")
         if me:
             st.caption("Can read: " + ", ".join(me["groups"]))
-        if st.button("New conversation", icon=":material/refresh:", use_container_width=True):
-            st.session_state.messages = []
-            st.rerun()
+            conversations_sidebar()
         try:
             health = client().ready()
             st.caption(f":green[●] model `{health.get('llm_model')}`")
@@ -275,9 +326,10 @@ def sidebar() -> dict[str, Any] | None:
             st.button("Sign out", icon=":material/logout:", on_click=sign_out)
         elif not st.session_state.api_key and not sso:
             st.info("Enter your API key to start. Ask your administrator for one.")
-        if st.button("New conversation", icon=":material/refresh:", use_container_width=True):
-            st.session_state.messages = []
-            st.rerun()
+        if me:
+            if not DEMO:  # demo roles are shared by every visitor: no server history there
+                restore_history()
+            conversations_sidebar()
         try:
             health = client().ready()
             ok = health.get("status") == "ok"
@@ -316,6 +368,8 @@ def render_answer(msg: dict[str, Any]) -> None:
                 st.markdown(safe_markdown(f"**[{c['label']}] {c['source_name']}** — {where}{loc}"))
                 st.caption(safe_markdown(c["snippet"]))
 
+    if data.get("history"):
+        st.caption(":material/history: from your earlier questions")
     interaction = data.get("interaction_id")
     if interaction and status == "answered":
         rating = st.feedback("thumbs", key=f"fb-{interaction}")
@@ -327,7 +381,7 @@ def render_answer(msg: dict[str, Any]) -> None:
             except ApiError as exc:
                 st.toast(f"Feedback failed: {exc.detail}")
     timings = data.get("timings_ms") or {}
-    if timings.get("total_ms"):
+    if timings.get("total_ms") and status != "chat":
         st.caption(timing_line(timings))
     if data.get("trace_id"):
         st.caption(f"trace `{data['trace_id'][:16]}`")
@@ -352,7 +406,7 @@ def timing_line(timings: dict[str, float]) -> str:
 
 
 def history_payload() -> list[dict[str, str]]:
-    return conversation_history(st.session_state.messages, HISTORY_TURNS)
+    return conversation_history(conversation().messages, HISTORY_TURNS)
 
 
 def demo_allows() -> bool:
@@ -378,7 +432,8 @@ def ask(question: str) -> None:
     if DEMO and not demo_allows():
         return
     history = history_payload()
-    st.session_state.messages.append({"role": "user", "content": question})
+    chat = conversation()
+    chat.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
     with st.chat_message("assistant"):
@@ -404,7 +459,7 @@ def ask(question: str) -> None:
                 progress.update(label=text, state="error")
         if result is not None:
             msg = {"role": "assistant", "content": result["answer"], "data": result}
-            st.session_state.messages.append(msg)
+            chat.messages.append(msg)
             render_answer(msg)
 
 
@@ -412,7 +467,7 @@ def suggested_questions() -> str | None:
     """Demo only: one-click questions, grouped by who may get an answer."""
     picked: str | None = None
     with st.expander(
-        "Try these questions", icon=":material/lightbulb:", expanded=not st.session_state.messages
+        "Try these questions", icon=":material/lightbulb:", expanded=not conversation().messages
     ):
         for group, (title, questions) in demo.suggested_groups().items():
             st.markdown(f"**{title}**")
@@ -436,7 +491,7 @@ def chat_page() -> None:
             st.info("Sign in from the sidebar to start asking questions.")
         return
     picked = suggested_questions() if DEMO else None
-    for msg in st.session_state.messages:
+    for msg in conversation().messages:
         with st.chat_message(msg["role"]):
             if msg["role"] == "assistant":
                 render_answer(msg)

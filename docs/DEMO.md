@@ -101,12 +101,15 @@ own PC with `uv run --group ui streamlit run demo/streamlit_app.py`.
    **Sources** panel (file, section, page, the exact passage), the "Verified answer" status.
 3. **Different formats:** *Products · CSV* (a spreadsheet row), *Offices · Excel*,
    *Onboarding · Word*. Same experience for every file type.
-4. **Follow-up:** after the travel answer, type *"and who approves it?"*.
+4. **Follow-up:** after the travel answer, type *"and who approves it?"*. Small talk works
+   too: *"hello"*, *"thanks"* or *"what can you do?"* get a reply instantly.
 5. **No hallucination:** *Not in the documents* — it refuses rather than inventing a
    dress code.
 6. **Access control:** click an *HR only* question as **User** → refused. Switch to **HR**,
    click the same question → the salary band, with its source. Same question, different
    person, different rights. The suggested questions are grouped so this is easy to show.
+   Each role keeps its own conversations: switch back to **User** and the earlier chat is
+   still there (listed under *Your conversations*).
 7. **Safety:** *Manipulation attempt* → blocked.
 8. **Quality page:** the measured numbers — retrieval finds the right source first 98 % of
    the time, answers are judged faithful to their sources, attacks are blocked.

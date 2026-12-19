@@ -32,6 +32,9 @@ quality measured automatically on every change.
 * **Guardrails:** prompt-injection detection (patterns + ML classifier), personal data
   redacted before it reaches a model or a log, card numbers refused, poisoned documents
   neutralised.
+* **Conversational:** greetings, thanks and "what can you do?" get a friendly reply
+  instantly (no search, no model call); each person or role keeps their own conversations,
+  and signed-in users find their earlier questions again (`GET /v1/history`).
 * **Admin tools:** document management with background indexing, a usage dashboard, an
   audit log of every answer, feedback (👍/👎) that feeds the evaluation set.
 * **Runs for free:** a free Oracle Cloud server, Groq's free tier with automatic fallback

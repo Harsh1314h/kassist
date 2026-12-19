@@ -22,6 +22,7 @@ from enum import StrEnum
 from typing import Literal
 
 from kassist.core.logging import get_logger
+from kassist.generation import smalltalk
 from kassist.generation.citations import CitationReport, is_refusal, snippet, verify
 from kassist.generation.context import PackedContext, pack_context
 from kassist.generation.llm import (
@@ -40,7 +41,9 @@ from kassist.retrieval.retriever import HybridRetriever
 log = get_logger(__name__)
 
 NO_RELEVANT_DOCS_MESSAGE = (
-    "I couldn't find information about this in the documents you have access to."
+    "I couldn't find information about this in the documents you have access to. "
+    "I answer only from your company's documents — try asking about a policy, a product, "
+    "a contract or a project."
 )
 INJECTION_MESSAGE = (
     "This request was blocked because it looks like an attempt to change how the assistant "
@@ -66,6 +69,7 @@ class AnswerStatus(StrEnum):
     ANSWERED = "answered"
     REFUSED = "refused"  # we could not answer (nothing relevant / not grounded)
     BLOCKED = "blocked"  # a guardrail stopped the request or the answer
+    CHAT = "chat"  # small talk (hello, thanks, what can you do): no documents involved
 
 
 class RefusalReason(StrEnum):
@@ -89,6 +93,7 @@ class AnswerRequest:
     acl_groups: Sequence[str]
     history: Sequence[ChatTurn] = ()
     document_ids: Sequence[str] | None = None
+    user_name: str | None = None  # for the "who am I?" small-talk reply
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,6 +252,14 @@ class AnswerService:
             ]
 
         run.standalone = question
+        # Small talk ("hello", "thanks", "what can you do?") gets a short fixed reply:
+        # retrieval would find nothing and refuse, which feels broken. After the input
+        # guardrails on purpose: only whole messages that are small talk match.
+        if (intent := smalltalk.classify(question)) is not None:
+            log.info("answer.chat", intent=intent.value)
+            return run.chat(
+                smalltalk.reply(intent, name=request.user_name, groups=request.acl_groups)
+            )
         if history:
             t0 = time.perf_counter()
             with tracer().start_as_current_span("rag.condense"):
@@ -505,6 +518,9 @@ class _Run:
 
     def refusal(self, reason: RefusalReason, message: str, *, grounding: float = 0.0) -> Answer:
         return self._build(message, AnswerStatus.REFUSED, [], reason=reason, grounding=grounding)
+
+    def chat(self, message: str) -> Answer:
+        return self._build(message, AnswerStatus.CHAT, [])
 
     def blocked(self, reason: RefusalReason, message: str) -> Answer:
         log.warning("answer.blocked", reason=reason.value)

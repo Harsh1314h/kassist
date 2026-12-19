@@ -11,9 +11,9 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -98,6 +98,7 @@ def _request(body: ChatIn, principal: Principal) -> AnswerRequest:
         acl_groups=principal.groups,
         history=[ChatTurn(t.role, t.content) for t in body.history],
         document_ids=body.document_ids,
+        user_name=principal.name,
     )
 
 
@@ -336,6 +337,52 @@ async def search(request: Request, body: SearchIn, principal: RateLimitedPrincip
         ],
         timings_ms=result.timings_ms,
     )
+
+
+# ---------------------------------------------------------------------- history
+
+
+class HistoryCitation(BaseModel):
+    label: str
+    source_name: str
+    location: str | None = None
+    heading_path: list[str] = []
+    title: str | None = None
+    snippet: str = ""
+
+
+class HistoryItem(BaseModel):
+    interaction_id: str
+    created_at: datetime
+    question: str  # as stored in the audit log: the standalone, PII-redacted question
+    answer: str
+    status: str
+    citations: list[HistoryCitation]
+
+
+@router.get("/history", response_model=list[HistoryItem])
+async def history(
+    request: Request,
+    principal: CurrentPrincipal,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+) -> list[HistoryItem]:
+    """Your own recent questions and answers, newest first — never anyone else's.
+    Empty when the audit log is switched off."""
+    store: InteractionStore | None = request.app.state.services.interactions
+    if store is None:
+        return []
+    records = await store.history(principal.id, limit)
+    return [
+        HistoryItem(
+            interaction_id=r.id,
+            created_at=r.created_at,
+            question=r.question,
+            answer=r.answer,
+            status=r.status,
+            citations=[HistoryCitation(**c) for c in r.citations or []],
+        )
+        for r in records
+    ]
 
 
 # ---------------------------------------------------------------------- whoami
