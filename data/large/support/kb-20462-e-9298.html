@@ -1,0 +1,20 @@
+<!doctype html><html><head><title>KB-20462: Quartz Bridge shows error E-9298 after pairing a new device</title></head><body>
+<h1>KB-20462: Quartz Bridge shows error E-9298 after pairing a new device</h1>
+<p>Orbitra Labs (a fictional company) customer support knowledge base. Applies to: Quartz Bridge (all models).</p>
+<h2>Symptoms</h2>
+<p>After pairing a new device, the Quartz Bridge reports error E-9298 in the Orbitra app and the status LED flashes white.
+Devices paired to it may go offline. Customers usually notice within a few minutes.</p>
+<h2>Cause</h2>
+<p>Error E-9298 means the Quartz Bridge cannot reach the Orbitra cloud service on port 443.
+It is most often caused by a stale network configuration that survives pairing a new device.</p>
+<h2>Resolution</h2>
+<ol>
+<li>Hold the reset button on the Quartz Bridge for 10 seconds until the LED changes colour.</li>
+<li>Reconnect the Quartz Bridge to Wi-Fi in the Orbitra app.</li>
+<li>Update the firmware to version 3.5.14 or later; this version fixes error E-9298 permanently.</li>
+<li>If the error returns, check that outbound port 443 is open on the customer's router.</li>
+</ol>
+<h2>Escalation</h2>
+<p>If these steps do not clear error E-9298, escalate to Tier 2 support with the device serial number
+and the time the error first appeared.</p>
+</body></html>

@@ -1,0 +1,20 @@
+<!doctype html><html><head><title>KB-20230: Ember Relay shows error E-1236 after factory reset</title></head><body>
+<h1>KB-20230: Ember Relay shows error E-1236 after factory reset</h1>
+<p>Orbitra Labs (a fictional company) customer support knowledge base. Applies to: Ember Relay (all models).</p>
+<h2>Symptoms</h2>
+<p>After factory reset, the Ember Relay reports error E-1236 in the Orbitra app and the status LED flashes white.
+Devices paired to it may go offline. Customers usually notice within a few minutes.</p>
+<h2>Cause</h2>
+<p>Error E-1236 means the Ember Relay cannot reach the Orbitra cloud service on port 5683.
+It is most often caused by a stale network configuration that survives factory reset.</p>
+<h2>Resolution</h2>
+<ol>
+<li>Hold the reset button on the Ember Relay for 12 seconds until the LED changes colour.</li>
+<li>Reconnect the Ember Relay to Wi-Fi in the Orbitra app.</li>
+<li>Update the firmware to version 3.7.11 or later; this version fixes error E-1236 permanently.</li>
+<li>If the error returns, check that outbound port 5683 is open on the customer's router.</li>
+</ol>
+<h2>Escalation</h2>
+<p>If these steps do not clear error E-1236, escalate to Tier 2 support with the device serial number
+and the time the error first appeared.</p>
+</body></html>

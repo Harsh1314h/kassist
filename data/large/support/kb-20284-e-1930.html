@@ -1,0 +1,20 @@
+<!doctype html><html><head><title>KB-20284: Aero Monitor shows error E-1930 after moving it to another room</title></head><body>
+<h1>KB-20284: Aero Monitor shows error E-1930 after moving it to another room</h1>
+<p>Orbitra Labs (a fictional company) customer support knowledge base. Applies to: Aero Monitor (all models).</p>
+<h2>Symptoms</h2>
+<p>After moving it to another room, the Aero Monitor reports error E-1930 in the Orbitra app and the status LED flashes white.
+Devices paired to it may go offline. Customers usually notice within a few minutes.</p>
+<h2>Cause</h2>
+<p>Error E-1930 means the Aero Monitor cannot reach the Orbitra cloud service on port 1883.
+It is most often caused by a stale network configuration that survives moving it to another room.</p>
+<h2>Resolution</h2>
+<ol>
+<li>Hold the reset button on the Aero Monitor for 8 seconds until the LED changes colour.</li>
+<li>Reconnect the Aero Monitor to Wi-Fi in the Orbitra app.</li>
+<li>Update the firmware to version 7.4.14 or later; this version fixes error E-1930 permanently.</li>
+<li>If the error returns, check that outbound port 1883 is open on the customer's router.</li>
+</ol>
+<h2>Escalation</h2>
+<p>If these steps do not clear error E-1930, escalate to Tier 2 support with the device serial number
+and the time the error first appeared.</p>
+</body></html>

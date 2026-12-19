@@ -1,0 +1,20 @@
+<!doctype html><html><head><title>KB-20375: Xenon Camera shows error E-1288 after pairing a new device</title></head><body>
+<h1>KB-20375: Xenon Camera shows error E-1288 after pairing a new device</h1>
+<p>Orbitra Labs (a fictional company) customer support knowledge base. Applies to: Xenon Camera (all models).</p>
+<h2>Symptoms</h2>
+<p>After pairing a new device, the Xenon Camera reports error E-1288 in the Orbitra app and the status LED blinks amber twice.
+Devices paired to it may go offline. Customers usually notice within a few minutes.</p>
+<h2>Cause</h2>
+<p>Error E-1288 means the Xenon Camera cannot reach the Orbitra cloud service on port 1883.
+It is most often caused by a stale network configuration that survives pairing a new device.</p>
+<h2>Resolution</h2>
+<ol>
+<li>Hold the reset button on the Xenon Camera for 12 seconds until the LED changes colour.</li>
+<li>Reconnect the Xenon Camera to Wi-Fi in the Orbitra app.</li>
+<li>Update the firmware to version 4.9.8 or later; this version fixes error E-1288 permanently.</li>
+<li>If the error returns, check that outbound port 1883 is open on the customer's router.</li>
+</ol>
+<h2>Escalation</h2>
+<p>If these steps do not clear error E-1288, escalate to Tier 2 support with the device serial number
+and the time the error first appeared.</p>
+</body></html>

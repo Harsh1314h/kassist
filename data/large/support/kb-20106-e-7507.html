@@ -1,0 +1,20 @@
+<!doctype html><html><head><title>KB-20106: Sable Sensor shows error E-7507 after a power cut</title></head><body>
+<h1>KB-20106: Sable Sensor shows error E-7507 after a power cut</h1>
+<p>Orbitra Labs (a fictional company) customer support knowledge base. Applies to: Sable Sensor (all models).</p>
+<h2>Symptoms</h2>
+<p>After a power cut, the Sable Sensor reports error E-7507 in the Orbitra app and the status LED flashes white.
+Devices paired to it may go offline. Customers usually notice within a few minutes.</p>
+<h2>Cause</h2>
+<p>Error E-7507 means the Sable Sensor cannot reach the Orbitra cloud service on port 5683.
+It is most often caused by a stale network configuration that survives a power cut.</p>
+<h2>Resolution</h2>
+<ol>
+<li>Hold the reset button on the Sable Sensor for 10 seconds until the LED changes colour.</li>
+<li>Reconnect the Sable Sensor to Wi-Fi in the Orbitra app.</li>
+<li>Update the firmware to version 6.5.17 or later; this version fixes error E-7507 permanently.</li>
+<li>If the error returns, check that outbound port 5683 is open on the customer's router.</li>
+</ol>
+<h2>Escalation</h2>
+<p>If these steps do not clear error E-7507, escalate to Tier 2 support with the device serial number
+and the time the error first appeared.</p>
+</body></html>

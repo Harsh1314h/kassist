@@ -32,6 +32,10 @@ operating manuals and 350 sets of meeting minutes (Markdown), a global office di
 (Excel), and HR-only compensation bands. Every answer in the demo shows how many passages
 were searched and where the time went.
 
+All the generated documents are in [`data/large/`](../data/large/), so any answer can be
+checked against its source file: a citation such as `contracts/msa-keystone-cloud.pdf`
+is the path of that file inside `data/large/`.
+
 The generator also writes [`eval/datasets/large_v1.jsonl`](../eval/datasets/large_v1.jsonl):
 196 questions whose answers are known, one source each — the demo's suggested questions
 for the large set come from it, and it measures accuracy at this scale:
