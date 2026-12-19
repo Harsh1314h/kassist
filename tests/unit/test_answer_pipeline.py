@@ -166,7 +166,9 @@ async def test_follow_up_is_condensed_before_retrieval(closer: list[Services]) -
     assert result.status is AnswerStatus.ANSWERED
 
 
-async def test_condense_failure_falls_back_to_raw_question(closer: list[Services]) -> None:
+async def test_condense_failure_keeps_the_topic(closer: list[Services]) -> None:
+    """If the rewrite fails, search with the previous question and the follow-up together:
+    the follow-up alone ("and how many days?") has lost its topic."""
     llm = FakeLLM(
         LLMUnavailableError("down"),
         "Employees may work remotely up to 3 days per week [S1].",
@@ -175,11 +177,25 @@ async def test_condense_failure_falls_back_to_raw_question(closer: list[Services
     closer.append(svc)
 
     result = await svc.answerer.answer(
-        _ask("remote work days per week", history=[ChatTurn("user", "hi")])
+        _ask("and how many days per week?", history=[ChatTurn("user", "Can I work remotely?")])
     )
 
-    assert result.standalone_question == "remote work days per week"
+    assert result.standalone_question == "Can I work remotely? and how many days per week?"
     assert result.status is AnswerStatus.ANSWERED
+
+
+async def test_empty_rewrite_keeps_the_topic(closer: list[Services]) -> None:
+    """Reasoning models sometimes return no text for the rewrite (found with gpt-oss under
+    load): the same topic-preserving fallback applies."""
+    llm = FakeLLM("", "Employees may work remotely up to 3 days per week [S1].")
+    svc = await _services(llm)
+    closer.append(svc)
+
+    result = await svc.answerer.answer(
+        _ask("and how many days per week?", history=[ChatTurn("user", "Can I work remotely?")])
+    )
+
+    assert result.standalone_question == "Can I work remotely? and how many days per week?"
 
 
 async def test_invalid_questions(closer: list[Services]) -> None:

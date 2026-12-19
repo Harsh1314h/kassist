@@ -53,6 +53,27 @@ unpacks it in seconds. Rebuild it after changing the corpus, the chunker or the 
 models (the demo refuses an index built with other models and falls back to the 7
 original documents).
 
+## Speed and capacity
+
+Measured on 45 questions asked back to back through the demo's backend (December 2026):
+
+| | Typical | Notes |
+|---|---|---|
+| Small talk ("hello", "thanks") | 0.1–0.2 s | no search, no model call |
+| Refusal (not in the documents, or not your access) | under 1 s | refused before any model call |
+| Answer | about 1.5–2.5 s | search ≈ 0.5 s, ranking ≈ 0.3 s, writing ≈ 0.3 s (more on the free host) |
+| Follow-up question | +0.5 s | one extra model call to rewrite it |
+
+**When it slows down**
+
+* **After a pause:** the free host sleeps when unused; the first visitor waits about a minute.
+* **Bursts:** the free Groq tier allows roughly 15 answers a minute across the two models
+  (each model has its own per-minute budget; a busy first model hands over to the second at
+  once). Beyond that, answers queue until the minute resets — up to about a minute each.
+* **Daily quota:** about 1,000 requests per model per day. When both are used up, questions
+  get "the language model is unavailable" until the quota resets (the demo has no local
+  fallback model; the server deployment does).
+
 ## Deploy it (once, about 10 minutes)
 
 1. Go to **<https://share.streamlit.io>** → **Continue with GitHub** → allow Streamlit to

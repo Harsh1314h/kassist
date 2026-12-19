@@ -378,21 +378,28 @@ class AnswerService:
     async def _condense(self, question: str, history: list[ChatTurn], run: _Run) -> str:
         transcript = "\n".join(f"{t.role.capitalize()}: {t.content}" for t in history)
         system, user = self._condense_prompt.render(history=transcript, question=question)
+        # If no rewrite comes back, search with the previous question and the follow-up
+        # together: "and who approves it?" alone drifts to unrelated approval rules.
+        previous = next((t.content for t in reversed(history) if t.role == "user"), "")
+        fallback = f"{previous} {question}".strip() if previous else question
         try:
+            # 512, not 128: reasoning models (gpt-oss, the free chain's second model) spend
+            # output tokens thinking first and often returned nothing within 128.
             response = await self._llm.complete(
-                CompletionRequest(messages=(system, user), temperature=0.0, max_tokens=128)
+                CompletionRequest(messages=(system, user), temperature=0.0, max_tokens=512)
             )
         except LLMError:
-            # Degrade gracefully: searching with the raw follow-up beats failing.
             log.warning("answer.condense_failed")
-            return question
+            return fallback
         run.add(response)
         rewritten = (
             response.text.strip().strip('"').splitlines()[0].strip()
             if response.text.strip()
             else ""
         )
-        return rewritten or question
+        if not rewritten:
+            log.warning("answer.condense_empty", model=response.model)
+        return rewritten or fallback
 
     async def _generate(
         self,

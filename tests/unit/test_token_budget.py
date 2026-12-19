@@ -126,3 +126,35 @@ def test_factory_paces_only_when_configured(monkeypatch: pytest.MonkeyPatch) -> 
     # pacing sits inside the retry layer, so retried calls are paced too
     assert kinds.index("RetryingLLM") < kinds.index("TokenBudgetLLM")
     assert isinstance(on[kinds.index("RetryingLLM")], RetryingLLM)
+
+
+async def test_a_full_budget_spills_over_instead_of_waiting() -> None:
+    from kassist.generation.llm.resilience import (
+        FallbackLLM,
+        LocalBudgetExceededError,
+        RetryingLLM,
+        TokenBudgetLLM,
+    )
+    from tests.conftest import FakeLLM
+
+    now = [0.0]
+    sleeps: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        now[0] += seconds
+
+    first = FakeLLM("from the first model", name="groq", model="a")
+    second = FakeLLM("from the second model", name="groq", model="b")
+    paced_first = TokenBudgetLLM(
+        first, tokens_per_minute=150, clock=lambda: now[0], sleep=sleep, max_wait_s=5
+    )
+    chain = FallbackLLM([RetryingLLM(paced_first, sleep=sleep), second], clock=lambda: now[0])
+    request = CompletionRequest(messages=(Message("user", "x" * 400),), max_tokens=100)
+
+    assert (await chain.complete(request)).text == "from the first model"
+    # the first model's minute is used up: the next request goes to the second at once
+    assert (await chain.complete(request)).text == "from the second model"
+    assert sleeps == []
+    with pytest.raises(LocalBudgetExceededError):
+        await paced_first.complete(request)

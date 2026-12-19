@@ -73,6 +73,9 @@ class LLMSettings(BaseSettings):
     # Client-side pacing per provider/model; 0 = off. Set just under the provider's
     # tokens-per-minute limit (Groq free tier is 8000 -> use ~7000).
     tokens_per_minute: int = Field(default=0, ge=0)
+    # With a fallback chain: a model whose budget is full for longer than this hands the
+    # request to the next model instead of making the user wait. 0 = always wait.
+    pacing_max_wait_s: float = Field(default=5.0, ge=0)
     cache_enabled: bool = True
     cache_max_entries: int = Field(default=1024, gt=0)
     cache_ttl_s: float = Field(default=3600.0, gt=0)

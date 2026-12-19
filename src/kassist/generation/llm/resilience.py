@@ -25,6 +25,7 @@ from kassist.generation.llm.errors import (
     LLMAuthError,
     LLMBadRequestError,
     LLMError,
+    LLMRateLimitError,
     RetryableLLMError,
 )
 from kassist.observability import metrics
@@ -52,6 +53,10 @@ class _Wrapper:
         await self._inner.aclose()
 
 
+class LocalBudgetExceededError(LLMRateLimitError):
+    """Our own pacer, not the provider, says this model is busy for a while."""
+
+
 class TokenBudgetLLM(_Wrapper):
     """Client-side tokens-per-minute pacing: wait *before* sending instead of retrying after.
 
@@ -67,6 +72,10 @@ class TokenBudgetLLM(_Wrapper):
     * A single request larger than the whole budget is let through when the window is empty
       (otherwise it would wait forever).
     * Waiting is FIFO: the lock is held while sleeping, so callers are served in order.
+    * `max_wait_s`: if a request would have to wait longer than this, it fails at once with
+      `LocalBudgetExceededError` instead, so a fallback chain can send it to the next model (which
+      has its own budget) rather than keep the user waiting. None = always wait (used for
+      the last model of a chain, and for evaluation runs).
     """
 
     def __init__(
@@ -78,8 +87,10 @@ class TokenBudgetLLM(_Wrapper):
         window_s: float = 60.0,
         clock: Callable[[], float] = time.monotonic,
         sleep: Sleep = asyncio.sleep,
+        max_wait_s: float | None = None,
     ) -> None:
         super().__init__(inner)
+        self._max_wait = max_wait_s
         if tokens_per_minute <= 0:
             raise ValueError("tokens_per_minute must be positive")
         self._budget = tokens_per_minute
@@ -109,6 +120,13 @@ class TokenBudgetLLM(_Wrapper):
                     self._events.append(entry)
                     return entry
                 wait = max(self._events[0][0] + self._window - self._clock(), 0.05)
+                if self._max_wait is not None and wait > self._max_wait:
+                    metrics.LLM_PACING_SPILLOVER.labels(provider=self.name, model=self.model).inc()
+                    raise LocalBudgetExceededError(
+                        f"{self.name}/{self.model}: tokens-per-minute budget full for {wait:.0f} s",
+                        provider=self.name,
+                        retry_after_s=wait,
+                    )
                 log.info(
                     "llm.pacing",
                     provider=self.name,
@@ -163,8 +181,8 @@ class RetryingLLM(_Wrapper):
             try:
                 return await self._inner.complete(request)
             except RetryableLLMError as exc:
-                if attempt > self._max_retries:
-                    raise
+                if attempt > self._max_retries or isinstance(exc, LocalBudgetExceededError):
+                    raise  # LocalBudgetExceededError: the point is to move on, not to wait
                 if exc.retry_after_s is not None and exc.retry_after_s > self._cap:
                     # A daily quota says "come back in hours": waiting would hold the
                     # user's request, so give up now and let the fallback answer.

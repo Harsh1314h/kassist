@@ -76,7 +76,10 @@ def build_guardrails(settings: Settings) -> Guardrails | None:
                     ),
                     timeout_s=5.0,
                 ),
-                max_retries=1,
+                # No retries: on a free-tier 429 the classifier is skipped at once (the
+                # pattern checks still run) instead of delaying every message, "hello"
+                # included, by the retry wait.
+                max_retries=0,
             )
         )
     return Guardrails(

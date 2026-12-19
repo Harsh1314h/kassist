@@ -116,6 +116,12 @@ INGEST_QUEUE = Gauge(
     ["status"],
     registry=REGISTRY,
 )
+LLM_PACING_SPILLOVER = Counter(
+    "kassist_llm_pacing_spillover_total",
+    "Requests sent to the next model because this one's token budget was full",
+    ["provider", "model"],
+    registry=REGISTRY,
+)
 AUDIT_FAILURES = Counter(
     "kassist_audit_record_failures_total",
     "Answers that could not be written to the interaction audit log",
